@@ -288,6 +288,7 @@ dialog.wide{width:min(94vw,460px)}
     </fieldset>
     <fieldset><legend>배경 음악</legend>
       <label class="u433-row u433-sw-row">🎵 배경 음악 틀기<input class="u433-in" type="checkbox" role="switch" id="bgmOn"><span class="u433-sw" aria-hidden="true"></span></label>
+      <div class="f"><label for="bgmTrack">음악 고르기</label><select id="bgmTrack"><option value="spring">배꽃 날리던 봄날</option><option value="pear">배꽃날이</option><option value="all">두 곡 이어서 재생 (반복)</option></select></div>
       <p class="hint" id="bgmT" style="margin:0 0 10px"></p>
       <div class="f"><label for="bgm">다른 음악으로 바꾸기 (이 기기에서만)</label><input type="file" id="bgm" accept="audio/*"></div>
       <div class="row" style="margin-top:0"><button class="btn" type="button" id="bgmReset" hidden>기본 음악으로 되돌리기</button></div>
@@ -397,10 +398,10 @@ const SAMPLE=`매일 나누던 아침 인사가 참 반가웠어. - 지우
 다음에 만나면 꼭 먼저 인사할게.
 교실 창밖으로 보던 노을이 그리울 거야.`;
 
-const D={scene:['chalk'],mix:false,bgm:true,loop:true,mode:'slide',sections:true,liveQR:false,text:SAMPLE,shuffle:true,per:4,dur:9,font:'auto',size:1,useOpen:true,openT:'졸업을 축하합니다',openS:'6학년 친구들에게 보내는 마음',useEnd:true,endT:'고마웠어, 그리고 늘 응원할게',vol:.6};
+const D={scene:['chalk'],mix:false,bgm:true,bgmTrack:'spring',loop:true,mode:'slide',sections:true,liveQR:false,text:SAMPLE,shuffle:true,per:4,dur:9,font:'auto',size:1,useOpen:true,openT:'졸업을 축하합니다',openS:'6학년 친구들에게 보내는 마음',useEnd:true,endT:'고마웠어, 그리고 늘 응원할게',vol:.6};
 let S={...D};
 try{Object.assign(S,JSON.parse(localStorage.getItem('gradshow-v1')||'{}'))}catch(e){}
-const RKEYS=['loop','bgm','mode','liveQR','sections','scene','mix','shuffle','per','dur','font','size','useOpen','openT','openS','useEnd','endT'];
+const RKEYS=['loop','bgm','bgmTrack','mode','liveQR','sections','scene','mix','shuffle','per','dur','font','size','useOpen','openT','openS','useEnd','endT'];
 let room=null,msgList=[],rsT,allMode=false,guestOnly=false,adminTok='',allSel=new Set(),allRooms=[],showClass=false;
 const save=()=>{try{localStorage.setItem('gradshow-v1',JSON.stringify(S))}catch(e){}
   if(room){clearTimeout(rsT);const r=room,st={};RKEYS.forEach(k=>st[k]=Array.isArray(S[k])?[...S[k]]:S[k]);
@@ -491,15 +492,22 @@ const aud=$('#aud');
 $('#vol').value=S.vol;const vo=()=>{$('#volO').textContent=Math.round(S.vol*100)+'%';aud.volume=S.vol};vo();
 $('#vol').oninput=e=>{S.vol=+e.target.value;vo();save()};
 /* 배경 음악: 기본은 '배꽃 날리던 봄날', 스위치로 끄고, 파일을 고르면 이 기기에서만 바꿔 틀어요 */
-const BGM_DEFAULT='audio/bgm-spring.mp3';let userBgm='',userBgmName='';
+/* 배경 음악: 두 곡 중 고르거나 이어서 재생, 스위치로 끄고, 파일을 고르면 이 기기에서만 바꿔 틀어요 */
+const TRACKS={spring:{src:'audio/bgm-spring.mp3',name:'배꽃 날리던 봄날'},pear:{src:'audio/bgm-pear.mp3',name:'배꽃날이'}},ORDER=['spring','pear'];
+let userBgm='',userBgmName='',trackI=0;
+const curTrack=()=>S.bgmTrack==='all'?ORDER[trackI%ORDER.length]:(TRACKS[S.bgmTrack]?S.bgmTrack:'spring');
 function applyBgm(){
-  const src=S.bgm?(userBgm||BGM_DEFAULT):'';
-  $('#bgmT').textContent=S.bgm?`지금 음악: ${userBgm?userBgmName:'배꽃 날리던 봄날 (기본)'} · 상영할 때 반복 재생`:'배경 음악 없이 상영해요.';
+  const all=S.bgmTrack==='all'&&!userBgm,src=S.bgm?(userBgm||TRACKS[curTrack()].src):'';
+  aud.loop=!all;
+  $('#bgmTrack').disabled=!!userBgm||!S.bgm;
+  $('#bgmT').textContent=!S.bgm?'배경 음악 없이 상영해요.':userBgm?`지금 음악: ${userBgmName} (이 기기) · 반복 재생`:all?`지금 음악: ${TRACKS[curTrack()].name} · 두 곡을 차례로 이어서 반복`:`지금 음악: ${TRACKS[curTrack()].name} · 반복 재생`;
   $('#bgmReset').hidden=!userBgm;
   if((aud.getAttribute('src')||'')!==src){if(src){aud.src=src}else{aud.pause();aud.removeAttribute('src');aud.load()}}
   if(src&&playing)aud.play().catch(()=>{});else if(!src)aud.pause();
 }
-bind('bgmOn','bgm',x=>x);$('#bgmOn').addEventListener('change',applyBgm);SYNC.push(applyBgm);
+/* 이어서 재생: 한 곡이 끝나면 다음 곡으로 */
+aud.addEventListener('ended',()=>{if(S.bgmTrack==='all'&&!userBgm){trackI++;applyBgm()}});
+bind('bgmOn','bgm',x=>x);$('#bgmOn').addEventListener('change',applyBgm);bind('bgmTrack','bgmTrack',x=>x);$('#bgmTrack').addEventListener('change',()=>{trackI=0;applyBgm()});SYNC.push(applyBgm);
 $('#bgm').onchange=e=>{const f=e.target.files[0];if(f){if(userBgm)URL.revokeObjectURL(userBgm);userBgm=URL.createObjectURL(f);userBgmName=f.name;if(!S.bgm){S.bgm=true;SYNC.forEach(g=>g());save()}applyBgm()}};
 $('#bgmReset').onclick=()=>{if(userBgm)URL.revokeObjectURL(userBgm);userBgm='';$('#bgm').value='';applyBgm()};
 
