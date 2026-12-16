@@ -141,7 +141,7 @@ async function api(action,data){
   catch(e){throw new Error('연결이 잠깐 끊겼어요. 다시 해 주세요.')}finally{if(load)Loader.end()}
   if(!j.ok)throw new Error(j.error||'오류가 났어요. 잠시 뒤 다시 해 주세요.');return j;
 }
-let code='',kind='class';
+let code='',kind='class',auto=false;
 const step=n=>['s1','s2','s3'].forEach((id,i)=>$('#'+id).hidden=i!==n-1);
 
 /* Lucian #026: 보이지 않는 입력칸 하나가 키보드·붙여넣기를 받고, 화면의 네 칸은 그 값을 그립니다 */
@@ -168,13 +168,13 @@ input.addEventListener('focus',paint);input.addEventListener('blur',paint);
 
 /* 들어온 공간에 맞게 쓰기 화면을 바꿉니다: 학급(친구/선생님께) · 학부모 · 교직원 */
 function setup(r){
-  kind=r.kind==='guest'?'guest':'class';$('#rTitle').textContent=r.title;
+  kind=r.kind==='guest'?'guest':'class';auto=!!r.auto;$('#rTitle').textContent=r.title;
   $('#toWrap').hidden=kind!=='class';$('#typeWrap').hidden=kind!=='guest';
   $('#bBack').textContent=kind==='guest'?'처음으로':'학급 바꾸기';
   $('#nm').placeholder=kind==='guest'?'예: 6-1 학부모, 3학년 담임':'예: 지우';
   $('#txtL').textContent=kind==='guest'?'✏️ 메시지':'✏️ 축하 문구';
   $('#txt').placeholder=kind==='guest'?'졸업을 진심으로 축하합니다. 늘 응원할게요!':'함께해서 정말 즐거웠어!';
-  $('.note').innerHTML=kind==='guest'?'자녀 이름처럼 <strong>누구인지 알 수 있는 내용은 피해 주세요.</strong> 관리자가 확인한 메시지만 졸업식 화면에 나와요.':'누가 썼는지, 누구 이야기인지 <strong>알아볼 수 있는 내용은 피해 주세요.</strong> 선생님이 확인한 문구만 졸업식 화면에 나와요.';
+  $('.note').innerHTML=kind==='guest'?(auto?'보내면 <strong>바로 졸업식 화면에 떠올라요.</strong> 바르고 고운 말로, 누구인지 알 수 있는 내용은 피해 주세요.':'자녀 이름처럼 <strong>누구인지 알 수 있는 내용은 피해 주세요.</strong> 관리자가 확인한 메시지만 졸업식 화면에 나와요.'):'누가 썼는지, 누구 이야기인지 <strong>알아볼 수 있는 내용은 피해 주세요.</strong> 선생님이 확인한 문구만 졸업식 화면에 나와요.';
 }
 $('#bBack').onclick=()=>{code='';input.value='';paint();say('네 자리를 다 넣으면 바로 들어가요');step(1);input.focus()};
 $('#txt').oninput=()=>$('#n').textContent=$('#txt').value.length;
@@ -185,7 +185,7 @@ $('#s2').onsubmit=async e=>{
   if(Date.now()-last<8000){$('#e2').textContent='조금만 기다렸다가 보내 주세요.';return}
   $('#b2').disabled=true;$('#b2').textContent='보내는 중…';
   const to=(document.querySelector(kind==='guest'?'input[name=gt]:checked':'input[name=to]:checked')||{}).value;
-  try{await api('submit',{code,text,name:$('#nm').value.trim(),to});last=Date.now();$('#txt').value='';$('#n').textContent=0;step(3)}
+  try{const sr=await api('submit',{code,text,name:$('#nm').value.trim(),to});$('#s3 p').innerHTML=sr.status==='approved'?'졸업식 화면에 <strong>곧 떠올라요!</strong>':'선생님이 확인한 뒤 <strong>졸업식 날 화면</strong>에 나와요.';last=Date.now();$('#txt').value='';$('#n').textContent=0;step(3)}
   catch(err){$('#e2').textContent=err.message}
   finally{$('#b2').disabled=false;$('#b2').textContent='보내기'}
 };

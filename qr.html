@@ -3,44 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>현장 QR · 축하·감사 메시지</title>
-<meta name="claude:search" content="졸업식장에 따로 띄워 두는 현장 QR 화면입니다. 큰 QR 코드와 입장 주소, 4자리 번호, 세 단계 안내를 보여 주고, 관리자가 축하·감사 메시지 링크를 닫으면 받지 않는다는 안내로 바뀝니다. 학교 그림 배경 위에 반투명 유리 카드가 놓여 있습니다.">
+<title>현장 QR · 축하·감사 메시지 라이브</title>
+<meta name="claude:search" content="졸업식장에 띄워 두는 현장 화면입니다. 왼쪽에는 큰 QR 코드와 입장 주소, 4자리 번호가 있고, 오른쪽에는 관리자가 승인한 축하·감사 메시지가 유리 알약 모양으로 둥둥 떠오르며 새 메시지는 NEW 표시와 함께 먼저 나타납니다. 학교 수채화 배경에 이모티콘이 함께 떠다닙니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <style>
 :root{color-scheme:light;--ink:#24324a;--mute:#667085;--acc:#3b63f6}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#e3eefa url(img/bg-yulpo7.webp) center/cover no-repeat;overflow:hidden;display:grid;place-items:center;container-type:size}
-body::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.25),rgba(255,255,255,.55))}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.card{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:min(5vw,7vh);align-items:center;width:min(92vw,165vh);padding:min(4vw,6vh) min(5vw,7vh);border-radius:min(3vw,4.5vh);background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid #fff;box-shadow:0 30px 80px rgba(67,89,146,.28);animation:in .6s cubic-bezier(.34,1.45,.64,1)}
+html,body{height:100%;margin:0}
+body{color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#e3eefa url(img/bg-yulpo7.webp) center/cover no-repeat;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 45%,rgba(255,255,255,.05))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important}}
+.wrap{position:relative;height:100%;display:grid;grid-template-columns:minmax(0,31vw) minmax(0,1fr)}
+/* 왼쪽: QR 안내 */
+.side{display:flex;align-items:center;justify-content:center;padding:2.4vw}
+.card{width:100%;padding:2vw 1.8vw;border-radius:2vw;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid #fff;box-shadow:0 24px 70px rgba(67,89,146,.28);text-align:center;animation:in .6s cubic-bezier(.34,1.45,.64,1)}
 @keyframes in{from{opacity:0;transform:translateY(20px) scale(.97)}}
-.qr{width:min(34vw,56vh);aspect-ratio:1;padding:min(1.4vw,2vh);background:#fff;border-radius:min(2vw,3vh);box-shadow:0 10px 30px rgba(36,50,74,.12);display:grid;place-items:center}
+.pill{display:inline-block;border-radius:999px;padding:.35em 1em;background:#eef2ff;color:var(--acc);font-weight:750;font-size:1.05vw}
+.card h1{margin:.5em 0 .6em;font-size:2.3vw;line-height:1.2;font-weight:850;letter-spacing:-.03em}
+.card h1 em{display:block;font-style:normal;background:linear-gradient(100deg,#3b63f6 0%,#38bdf8 52%,#f59e0b 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.qr{width:min(22vw,46vh);aspect-ratio:1;margin:0 auto;padding:.9vw;background:#fff;border-radius:1.4vw;box-shadow:0 10px 30px rgba(36,50,74,.12);display:grid;place-items:center}
 .qr img,.qr canvas{width:100%!important;height:auto!important;display:block}
-.pill{display:inline-block;border-radius:999px;padding:.35em 1em;background:#eef2ff;color:var(--acc);font-weight:750;font-size:min(1.6vw,2.6vh)}
-h1{margin:.4em 0 .5em;font-size:min(4.4vw,7.2vh);line-height:1.2;font-weight:850;letter-spacing:-.03em}
-h1 em{display:block;font-style:normal;background:linear-gradient(100deg,#3b63f6 0%,#38bdf8 52%,#f59e0b 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-ol{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:.6em;font-size:min(1.9vw,3.1vh);font-weight:600}
-ol li{counter-increment:s;display:flex;gap:.6em;align-items:center}
-ol li::before{content:counter(s);flex:none;width:1.7em;height:1.7em;border-radius:.5em;display:grid;place-items:center;color:#fff;font-weight:800;background:linear-gradient(135deg,#3b63f6,#8e9cff)}
-.addr{margin-top:1em;padding:.7em 1em;border-radius:1em;background:#f4f7ff;font-size:min(1.7vw,2.8vh);color:var(--mute)}
-.addr b{color:var(--ink)}.addr .num{font-size:1.9em;font-weight:850;letter-spacing:.14em;color:var(--acc);margin-left:.2em}
-.closed{text-align:center;grid-column:1/-1;padding:4vh 0}
-.closed .big{font-size:min(8vw,12vh)}
-.closed h1{font-size:min(4vw,6.5vh)}
-.closed p{color:var(--mute);font-size:min(1.8vw,3vh)}
-.foot{position:fixed;bottom:min(1.6vw,2.4vh);left:0;right:0;text-align:center;color:#3d4a63;font-size:min(1.3vw,2.2vh);font-weight:600;text-shadow:0 0 8px #fff}
-.fs{position:fixed;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(36,50,74,.1);background:rgba(255,255,255,.85);cursor:pointer;font-size:18px;opacity:.55;transition:opacity .2s}
+.steps{margin:1.1vw 0 0;font-size:1.05vw;font-weight:650;line-height:1.7;color:#3d4a63}
+.addr{margin-top:.9vw;padding:.6vw .8vw;border-radius:1vw;background:#f4f7ff;font-size:.95vw;color:var(--mute)}
+.addr b{color:var(--ink)}.addr .num{display:block;font-size:2.6vw;font-weight:850;letter-spacing:.16em;color:var(--acc);line-height:1.2}
+.closed .big{font-size:5vw}.closed p{color:var(--mute);font-size:1.2vw}
+/* 오른쪽: 떠오르는 메시지 */
+.wall{position:relative;overflow:hidden;container-type:size}
+.live{position:absolute;left:2vw;top:2vw;z-index:30;font-weight:850;font-size:2.4vw;letter-spacing:-.03em;color:#24324a;text-shadow:0 0 12px #fff,0 0 4px #fff}
+.live .lv{display:flex;align-items:center;gap:.45em;font-size:.4em;letter-spacing:.14em;margin-bottom:.3em}
+.live .lv i{width:.8em;height:.8em;border-radius:50%;background:#ff5a5f;box-shadow:0 0 .6em #ff5a5f;animation:pulse 1.4s ease-in-out infinite}
+.live .cnt{font-size:.42em;font-weight:700;color:#3d4a63;letter-spacing:0;margin-top:.3em}
+@keyframes pulse{50%{opacity:.3}}
+.rm{position:absolute;top:100%;left:var(--x);z-index:var(--z);transform:translate(-50%,0);animation:up var(--d) linear var(--dl,0s) both}
+.rm>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:.5em;width:max-content;max-width:min(60cqw,820px);padding:.55em 1.15em;border-radius:1.5em;background:rgba(255,255,255,.9);border:1px solid #fff;box-shadow:0 .6vw 2vw rgba(30,40,80,.22);font-size:var(--f);font-weight:700;line-height:1.35;text-align:center;opacity:var(--o);filter:blur(var(--b));animation:sway var(--sd) ease-in-out infinite alternate}
+.rm .tag{font-size:.62em;font-weight:800;color:var(--acc);margin-right:.1em}
+.rm .by{font-size:.7em;font-weight:600;opacity:.7;white-space:nowrap}
+.rm.new>div{background:linear-gradient(135deg,#fff,#fff6dc);border:2px solid #ffcf70;box-shadow:0 0 0 .5vw rgba(255,207,112,.35),0 1vw 3vw rgba(30,40,80,.28)}
+.rm.new .badge{display:inline-block;font-size:.6em;font-weight:850;color:#fff;background:#ff7a59;border-radius:999px;padding:.1em .6em;margin-right:.3em;animation:pulse 1.2s ease-in-out infinite}
+@keyframes up{0%{transform:translate(-50%,0);opacity:0}5%{opacity:1}90%{opacity:1}100%{transform:translate(-50%,-125cqh);opacity:0}}
+@keyframes sway{from{transform:translateX(-.8vw) rotate(-1deg)}to{transform:translateX(.8vw) rotate(1deg)}}
+.re{position:absolute;top:100%;left:var(--x);font-size:var(--s);z-index:var(--z);filter:blur(var(--b)) drop-shadow(0 .4vw .6vw rgba(0,0,0,.18));animation:eu var(--d) linear forwards;pointer-events:none}
+@keyframes eu{0%{transform:translate(0,0);opacity:0}8%{opacity:var(--o)}85%{opacity:var(--o)}100%{transform:translate(var(--sw),-130cqh) rotate(var(--rt));opacity:0}}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:1.6vw;font-weight:700;color:#3d4a63;text-shadow:0 0 10px #fff}
+.empty[hidden]{display:none}
+.foot{position:fixed;bottom:1vw;right:1.4vw;z-index:40;padding:.2vw .8vw;border-radius:999px;background:rgba(20,26,45,.32);color:#fff;font-size:.8vw;font-weight:600}
+.fs{position:fixed;top:14px;right:14px;z-index:50;width:44px;height:44px;border-radius:50%;border:1px solid rgba(36,50,74,.1);background:rgba(255,255,255,.85);cursor:pointer;font-size:18px;opacity:.55;transition:opacity .2s}
 .fs:hover,.fs:focus-visible{opacity:1}
 body.idle{cursor:none}body.idle .fs{opacity:0}
+@media (max-aspect-ratio:1/1){.wrap{grid-template-columns:1fr;grid-template-rows:auto 1fr}.card{max-width:520px}.pill,.steps,.addr{font-size:14px}.card h1{font-size:26px}.qr{width:220px}}
 </style>
 </head>
 <body>
 <button class="fs" id="fs" type="button" title="전체화면 (F)" aria-label="전체화면">⛶</button>
-<main class="card" id="card" aria-live="polite">
-  <div class="closed"><div class="big">⏳</div><h1>잠시만 기다려 주세요</h1><p>현장 QR을 준비하고 있어요.</p></div>
-</main>
-<div class="foot">© 졸업을 축하합니다 · 율포초등학교</div>
+<div class="wrap">
+  <aside class="side"><div class="card" id="card" aria-live="polite"><div class="closed"><div class="big">⏳</div><p>현장 QR을 준비하고 있어요.</p></div></div></aside>
+  <section class="wall" id="wall" aria-label="떠오르는 메시지">
+    <div class="live"><div class="lv"><i></i>LIVE</div>졸업을 축하합니다<div class="cnt" id="cnt"></div></div>
+    <div class="empty" id="empty" hidden></div>
+  </section>
+</div>
+<div class="foot" id="foot">© 졸업을 축하합니다 · 율포초등학교</div>
 <script src="config.js?v=20261216"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
@@ -48,27 +70,72 @@ body.idle{cursor:none}body.idle .fs{opacity:0}
 const $=s=>document.querySelector(s),URL_=(window.GAS_URL||'').trim();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const link=new URL('write?g',location.href).href,host=link.replace(/^https?:\/\//,'').replace(/\?g$/,'');
-let state='';
-function open(code){
-  if(state==='open:'+code)return;state='open:'+code;
-  $('#card').innerHTML=`<div class="qr" id="qr"></div><div><span class="pill">🎓 졸업 축하·감사 메시지</span><h1>졸업생에게<em>마음을 남겨 주세요</em></h1>
-<ol><li>휴대폰 카메라로 QR을 찍어요</li><li>🎉 축하 또는 🙏 감사를 골라요</li><li>메시지를 쓰고 보내면 화면에 나와요</li></ol>
-<div class="addr">QR이 안 되면 <b>${esc(host)}</b> 에서 번호 <span class="num">${esc(code)}</span></div></div>`;
+const qs=new URLSearchParams(location.search),ALL=qs.has('all');
+let tok='';try{tok=localStorage.getItem('gradshow-admin')||''}catch(e){}
+const post=(action,data={})=>fetch(URL_,{method:'POST',body:JSON.stringify({action,token:tok,...data})}).then(r=>r.json());
+
+/* ---------- 왼쪽 QR ---------- */
+let qrState='';
+function paintOpen(code){
+  if(qrState==='open:'+code)return;qrState='open:'+code;
+  $('#card').innerHTML=`<span class="pill">🎓 졸업 축하·감사 메시지</span><h1>졸업생에게<em>마음을 남겨 주세요</em></h1><div class="qr" id="qr"></div>
+<div class="steps">📱 QR을 찍고 🎉 축하 · 🙏 감사를 골라<br>메시지를 보내면 <b>바로 오른쪽에 떠올라요</b></div>
+<div class="addr">QR이 안 되면 <b>${esc(host)}</b> 에서<span class="num">${esc(code)}</span></div>`;
   try{new QRCode($('#qr'),{text:link,width:512,height:512,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('#qr').textContent='QR을 만들지 못했어요.'}
 }
-function closed(msg){
-  if(state==='closed')return;state='closed';
-  $('#card').innerHTML=`<div class="closed"><div class="big">🌸</div><h1>지금은 메시지를 받지 않아요</h1><p>${esc(msg||'관리자가 링크를 열면 이 화면에 QR이 나타나요.')}</p></div>`;
+function paintClosed(){
+  if(qrState==='closed')return;qrState='closed';
+  $('#card').innerHTML=`<div class="closed"><div class="big">🌸</div><h1 style="font-size:2vw">지금은 메시지를<br>받지 않아요</h1><p>관리자가 링크를 열면<br>QR이 나타나요.</p></div>`;
 }
-async function check(){
-  if(!URL_){closed('서버 주소가 아직 연결되지 않았어요.');return}
-  try{const j=await fetch(URL_,{method:'POST',body:JSON.stringify({action:'guestState'})}).then(r=>r.json());if(j.ok&&j.open)open(j.room.code);else closed()}
-  catch(e){if(!state)closed('연결을 다시 시도하고 있어요.')}
+async function checkQR(){
+  if(!URL_)return paintClosed();
+  try{const j=await post('guestState');j.ok&&j.open?paintOpen(j.room.code):paintClosed()}catch(e){}
 }
-check();setInterval(check,30000);
+
+/* ---------- 오른쪽 떠오르는 메시지 ---------- */
+const wall=$('#wall');let msgs=[],seen=new Set(),queue=[],order=[],oi=0,xs=[],first=true;
+const D=20,CAP=9,EMO=['😁','🥰','💖','🌸','🎉','🎓','✨','💐','😊','🌷'];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function spot(){let x=.5,best=-1;for(let t=0;t<16;t++){const c=.16+Math.random()*.68,d=xs.length?Math.min(...xs.map((v,i)=>Math.abs(v-c)*(1+i*.4))):1;if(d>best){best=d;x=c}}xs.push(x);if(xs.length>3)xs.shift();return x}
+function spawn(m,isNew,delay){
+  const z=isNew?1:Math.random(),near=isNew?1.25:.8+z*.35,el=document.createElement('div');el.className='rm'+(isNew?' new':'');
+  const tag=m.from==='guest'?(m.to==='thanks'?'🙏 감사':'🎉 축하'):m.to==='teacher'?'🍎 선생님께':'';
+  el.style.cssText=`--x:${(spot()*100).toFixed(1)}%;--d:${D}s;--dl:${(delay||0).toFixed(1)}s;--sd:${(3+Math.random()*3).toFixed(1)}s;--z:${isNew?20:(z*10|0)+1};--o:${isNew?1:(.65+z*.35).toFixed(2)};--b:${isNew?0:((1-z)*1.3).toFixed(1)}px;--f:${(1.55*near*(m.text.length>40?.88:1)).toFixed(2)}vw`;
+  el.innerHTML=`<div>${isNew?'<span class="badge">NEW</span>':''}${tag?`<span class="tag">${tag}</span>`:''}<span>${esc(m.text)}</span>${m.name?`<span class="by">— ${esc(m.name)}</span>`:''}</div>`;
+  el.addEventListener('animationend',e=>{if(e.target===el)el.remove()});wall.appendChild(el);
+}
+function emo(delay){
+  if(wall.querySelectorAll('.re').length>=4)return;const z=Math.random(),el=document.createElement('span');el.className='re';el.textContent=EMO[Math.random()*EMO.length|0];
+  el.style.cssText=`--x:${(5+Math.random()*90).toFixed(1)}%;--s:${(2.4+z*2.6).toFixed(1)}vw;--d:${(18+Math.random()*7).toFixed(1)}s;--sw:${((Math.random()-.5)*10).toFixed(1)}vw;--rt:${((Math.random()-.5)*40)|0}deg;--z:${(z*10|0)+1};--o:${(.55+z*.4).toFixed(2)};--b:${((1-z)*1.4).toFixed(1)}px;animation-delay:${delay||0}s`;
+  el.addEventListener('animationend',()=>el.remove());wall.appendChild(el);
+}
+function next(){
+  if(queue.length){spawn(queue.shift(),true);return}
+  if(!msgs.length)return;
+  if(oi>=order.length){order=shuffle(msgs.slice());oi=0}
+  spawn(order[oi++],false);
+}
+async function load(){
+  if(!URL_){$('#empty').hidden=false;$('#empty').textContent='서버 주소가 아직 연결되지 않았어요.';return}
+  if(ALL&&!tok){$('#empty').hidden=false;$('#empty').innerHTML='전체 메시지는 관리자 화면에서 연 경우에만 보여요.';return}
+  try{
+    const j=await post(ALL?'adminShow':'guestWall');
+    if(!j.ok){$('#empty').hidden=false;$('#empty').innerHTML=ALL?'관리자 로그인이 끝났어요.<br>관리자 화면에서 다시 로그인한 뒤 새로고침해 주세요.':'메시지를 불러오지 못했어요.';return}
+    const list=j.messages;
+    list.forEach(m=>{if(!seen.has(m.id)){seen.add(m.id);if(!first)queue.push(m)}});
+    msgs=list;$('#cnt').textContent=`메시지 ${list.length}개`;
+    $('#empty').hidden=!!list.length;if(!list.length)$('#empty').innerHTML='아직 상영할 메시지가 없어요.<br>QR을 찍고 첫 메시지를 남겨 주세요! 💌';
+    if(first&&list.length){first=false;order=shuffle(list.slice());oi=0;const C=Math.min(CAP,list.length);for(let k=0;k<C;k++){spawn(order[oi++],false,-(k+.5)/C*D*.85)}emo(-4);emo(-11)}
+    else if(first)first=false;
+  }catch(e){}
+}
+checkQR();load();
+setInterval(checkQR,30000);setInterval(load,12000);
+let lastSpawn=performance.now(),lastEmo=0;
+(function tick(now){if(now-lastSpawn>D/CAP*1000||(queue.length&&now-lastSpawn>1200)){lastSpawn=now;next()}if(now-lastEmo>3800){lastEmo=now;emo()}requestAnimationFrame(tick)})(performance.now());
+
 async function full(){try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){}}
-$('#fs').onclick=full;
-addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F'||e.key==='ㄹ')full()});
+$('#fs').onclick=full;addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F'||e.key==='ㄹ')full()});
 let it;addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(it);it=setTimeout(()=>document.body.classList.add('idle'),2500)});
 }
 </script>

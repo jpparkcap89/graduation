@@ -200,6 +200,7 @@ $('#bPw').onclick=()=>modal('관리자 비밀번호 바꾸기','<label for="f1" 
 
 const SCN=[["chalk", "칠판"], ["chalk2", "벚꽃 칠판"], ["bubbles", "비눗방울 언덕"], ["cherry", "벚꽃 교정"], ["pinkcap", "분홍 졸업모"], ["yulpo1", "율포초 노을"], ["yulpo2", "율포초 벚꽃"], ["yulpo3", "율포초 벚꽃길"], ["yulpo4", "율포초 봄 운동장"], ["yulpo5", "율포초 눈 오는 날"], ["yulpo6", "율포초 분홍 노을"], ["yulpo7", "율포초 수채화"], ["balloons2", "풍선 꽃밭"]];
 let hidden=new Set(),custom=[];
+let guestAutoOn=true;
 let list=[],sp={},allR=[],spRooms=[],rvCode='',rvMsgs=[],filt='pending';
 const glink=()=>new URL('write?g',location.href).href;
 /* 배경 관리 */
@@ -235,8 +236,11 @@ function paintSp(){
   $('#spg').innerHTML=`<div class="sp"><h3>💐 축하·감사 메시지 입장 링크</h3>
   <label class="sw"><input type="checkbox" id="gOpen"${r.open?' checked':''}><span></span><b id="gOpenT">${r.open?'열려 있어요 · 누구나 들어올 수 있어요':'닫혀 있어요 · 아무도 들어올 수 없어요'}</b></label>
   <div class="code">${esc(c)}</div><p class="lk">${esc(glink())}</p>
+  <label class="sw"><input type="checkbox" id="gAuto"${guestAutoOn?' checked':''}><span></span><b id="gAutoT">${guestAutoOn?'승인 없이 바로 상영 · 비속어는 자동으로 걸러요':'관리자가 확인한 뒤 상영'}</b></label>
   <p class="cnt">확인 대기 <b>${r.pending||0}</b> · 상영 <b>${r.count||0}</b></p>
   <div class="row"><button class="btn pri" type="button" data-rv="${esc(c)}" data-t="💐 축하·감사 메시지">메시지 확인</button><button class="btn" type="button" data-qr="${esc(c)}" data-t="💐 축하·감사 메시지">QR 크게</button><button class="btn" type="button" data-cp="1">링크 복사</button><a class="btn" href="qr.html" target="_blank" rel="noopener" style="text-decoration:none">📱 현장 QR 화면</a></div></div>`;
+  $('#gAuto').onchange=async e=>{const on=e.target.checked;$('#gAutoT').textContent=on?'승인 없이 바로 상영 · 비속어는 자동으로 걸러요':'관리자가 확인한 뒤 상영';
+    try{await api('adminSetGuestAuto',{on});guestAutoOn=on;toast(on?'이제 축하·감사 메시지가 바로 상영돼요.':'이제 관리자가 확인한 메시지만 상영돼요.')}catch(err){toast(err.message);e.target.checked=!on}};
   $('#gOpen').onchange=async e=>{const on=e.target.checked;$('#gOpenT').textContent=on?'열려 있어요 · 누구나 들어올 수 있어요':'닫혀 있어요 · 아무도 들어올 수 없어요';
     try{await api('updateRoom',{code:c,open:on});r.open=on;toast(on?'축하·감사 메시지 링크를 열었어요.':'링크를 닫았어요.')}catch(err){toast(err.message);e.target.checked=!on}};
 }
@@ -267,7 +271,7 @@ async function load(){
     const [a,b]=await Promise.all([api('adminList'),api('adminShow')]);
     list=a.teachers;$('#nT').textContent=list.length;$('#tot').textContent=b.messages.length;$('#nRooms').textContent=b.rooms.filter(r=>r.kind==='class').length;paint();
     try{const cf=await api('config');hidden=new Set(cf.hiddenScenes||[]);custom=cf.customScenes||[]}catch(e){}paintBg();
-    sp=b.specials||{};allR=b.rooms;spRooms=b.rooms.filter(r=>r.kind!=='class');paintSp();
+    guestAutoOn=b.guestAuto!==false;sp=b.specials||{};allR=b.rooms;spRooms=b.rooms.filter(r=>r.kind!=='class');paintSp();
   }catch(e){toast(e.message)}
 }
 function paint(){

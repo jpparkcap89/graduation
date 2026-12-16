@@ -77,6 +77,17 @@ function setCell(n, row, key, val) {
   if (TEXT_KEYS.indexOf(key) >= 0) { c.setNumberFormat('@'); c.setValue(String(val)); } else c.setValue(val);
 }
 function clean(s, max) { return String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max); }
+/* ---------- 비속어·욕설 거르기 ----------
+   띄어쓰기·특수문자·숫자를 끼워 넣어도 잡히도록 글자만 남긴 뒤 찾습니다. (시바견·새끼손가락 같은 말은 빼 둡니다) */
+const BAD = ['시발','씨발','씨빨','시빨','씨바','씨팔','시팔','십알','쉬발','쓰발','ㅅㅂ','ㅆㅂ','ㅅ1ㅂ','병신','븅신','빙신','ㅂㅅ','지랄','ㅈㄹ','개새끼','개새기','개색','개세끼','ㄱㅅㄲ','새끼야','새끼들','좆','ㅈ같','존나','졸라','ㅈㄴ','미친놈','미친년','미친새','미친것','미친X','닥쳐','닥치라','꺼져','엿먹','느금','니애미','니미','느그애미','애미없','애비없','썅','씹','개같','개년','염병','쌍놈','쌍년','등신','찐따','틀딱','한남충','김치녀','장애인새','섹스','야동','보지','자지','fuck','fuk','shit','bitch','asshole','damn','sex','porn','dick','pussy'];
+const BAD_OK = ['시바견','시바이누','새끼손가락','새끼발가락','씹다','씹어','씹고','씹는','보지마','보지않','보지도','자지마','자지않','자지도','자지말'];
+function isBad(t) {
+  let n = String(t || '').toLowerCase().replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-z]/g, '');
+  BAD_OK.forEach(w => { n = n.split(w).join(''); });
+  return BAD.some(w => n.indexOf(w) >= 0);
+}
+function guestAuto() { return PropertiesService.getScriptProperties().getProperty('GUEST_AUTO') !== '0'; }
+
 function withLock(f) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -219,12 +230,19 @@ const API = {
   guestState() {
     const c = guestCode(false), r = c && rows('rooms').find(x => x.code === c);
     if (!r || !roomOut(r).open) return { open: false };
-    return { open: true, room: { code: c, title: r.title, open: true, kind: 'guest' } };
+    return { open: true, room: { code: c, title: r.title, open: true, kind: 'guest', auto: guestAuto() } };
+  },
+  // 현장 QR 화면용: 상영 중인 축하·감사 메시지 (공개)
+  guestWall() {
+    const c = guestCode(false);
+    if (!c) return { messages: [] };
+    return { messages: rows('messages').filter(m => m.code === c && m.status === 'approved').map(m => ({ id: m.id, text: m.text, name: m.name, from: 'guest', to: m.to || 'cheer' })) };
   },
   submit(req) {
     const code = String(req.code || '').replace(/\D/g, '');
     const text = clean(req.text, MAX_TEXT), name = clean(req.name, MAX_NAME);
     if (text.length < 2) throw new Error('문구를 두 글자 이상 적어 주세요.');
+    if (isBad(text) || isBad(name)) throw new Error('바르고 고운 말로 다시 써 주세요 🙂');
     const r = rows('rooms').find(x => x.code === code);
     if (!r) throw new Error('반 코드를 찾을 수 없어요.');
     if (!roomOut(r).open) throw new Error(kindOf(code) === 'guest' ? '지금은 축하·감사 메시지를 받지 않고 있어요.' : '지금은 문구를 받지 않고 있어요.');
@@ -234,7 +252,9 @@ const API = {
     const kind = kindOf(code);
     let from = 'student', to = req.to === 'teacher' ? 'teacher' : 'friends';
     if (kind === 'guest') { from = 'guest'; to = req.to === 'thanks' ? 'thanks' : 'cheer'; }
-    withLock(() => append('messages', { id: 'm' + Utilities.getUuid().slice(0, 8), code, text, name, status: 'pending', created: new Date(), from: from, to: to }));
+    const status = kind === 'guest' && guestAuto() ? 'approved' : 'pending';
+    withLock(() => append('messages', { id: 'm' + Utilities.getUuid().slice(0, 8), code, text, name, status: status, created: new Date(), from: from, to: to }));
+    return { status: status };
   },
 
   // 교사용
@@ -245,6 +265,7 @@ const API = {
   addMessage(req) {
     const r = myRoom(req), text = clean(req.text, MAX_TEXT), name = clean(req.name, MAX_NAME);
     if (!text) throw new Error('문구를 적어 주세요.');
+    if (isBad(text) || isBad(name)) throw new Error('바르고 고운 말로 다시 써 주세요 🙂');
     const m = { id: 'm' + Utilities.getUuid().slice(0, 8), code: r.code, text, name, status: 'approved', created: new Date() };
     withLock(() => append('messages', m));
     return { message: msgOut(m) };
@@ -346,7 +367,7 @@ const API = {
     const all = rows('messages'), ms = all.filter(m => m.status === 'approved');
     const rooms = rows('rooms').map(r => ({ code: r.code, title: r.title, teacher: r.owner === '#admin' ? '관리자 확인' : (ts[r.owner] || ''), kind: kindOf(r.code), open: roomOut(r).open, count: ms.filter(m => m.code === r.code).length, pending: all.filter(m => m.code === r.code && m.status === 'pending').length }));
     const pp = PropertiesService.getScriptProperties(), js = k => { try { return JSON.parse(pp.getProperty(k) || '{}'); } catch (e) { return {}; } };
-    return { rooms, settings: js('SHOW_SETTINGS'), guestSettings: js('SHOW_SETTINGS_GUEST'), specials: sp, messages: ms.map(msgOut) };
+    return { guestAuto: guestAuto(), rooms, settings: js('SHOW_SETTINGS'), guestSettings: js('SHOW_SETTINGS_GUEST'), specials: sp, messages: ms.map(msgOut) };
   },
   adminSaveShow(req) {
     admin(req);
@@ -396,6 +417,11 @@ const API = {
       rows('bgdata').filter(r => r.id === id).map(r => r._row).sort((a, b) => b - a).forEach(r => sheet('bgdata').deleteRow(r));
       rows('backgrounds').filter(r => r.id === id).map(r => r._row).sort((a, b) => b - a).forEach(r => sheet('backgrounds').deleteRow(r));
     });
+  },
+  adminSetGuestAuto(req) {
+    admin(req);
+    PropertiesService.getScriptProperties().setProperty('GUEST_AUTO', req.on ? '1' : '0');
+    return { guestAuto: !!req.on };
   },
   adminChangePw(req) {
     admin(req);
