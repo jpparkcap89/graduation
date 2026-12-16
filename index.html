@@ -368,7 +368,7 @@ dialog.wide{width:min(94vw,460px)}
 @keyframes rmUp{0%{transform:translate(-50%,100%);opacity:0}7%{opacity:1}86%{opacity:1}100%{transform:translate(-50%,-60cqw);opacity:0}}
 @keyframes rmSway{from{transform:translateX(-1.2cqw) rotate(-1.5deg)}to{transform:translateX(1.2cqw) rotate(1.5deg)}}
 .re{position:absolute;bottom:0;left:var(--x);font-size:var(--s);transform:translateY(100%);animation:reUp var(--d) ease-in forwards;pointer-events:none}
-@keyframes reUp{0%{transform:translateY(100%) scale(.6);opacity:0}10%{opacity:1}100%{transform:translate(var(--sw),-60cqw) scale(1.1) rotate(var(--rt));opacity:0}}
+@keyframes reUp{0%{transform:translateY(100%) scale(.6);opacity:0}12%{opacity:.8}80%{opacity:.7}100%{transform:translate(var(--sw),-60cqw) scale(1.1) rotate(var(--rt));opacity:0}}
 #msgs.paused *{animation-play-state:paused!important}
 .card{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:6cqw}
 .card .t{font-size:7cqw;line-height:1.15}
@@ -590,7 +590,7 @@ function riseSpawn(){
 function emoSpawn(){
   const sc=SCENES.find(x=>x.id===riseScene)||SCENES[0],pool=[].concat(...Object.values(EMO));
   const el=document.createElement('span');el.className='re';el.textContent=pool[Math.random()*pool.length|0];
-  el.style.cssText=`--x:${(3+Math.random()*94).toFixed(1)}%;--s:${(1.6+Math.random()*2.2).toFixed(1)}cqw;--d:${(7+Math.random()*6).toFixed(1)}s;--sw:${((Math.random()-.5)*12).toFixed(1)}cqw;--rt:${((Math.random()-.5)*60)|0}deg`;
+  el.style.cssText=`--x:${(3+Math.random()*94).toFixed(1)}%;--s:${(1.5+Math.random()*1.3).toFixed(1)}cqw;--d:${(10+Math.random()*5).toFixed(1)}s;--sw:${((Math.random()-.5)*12).toFixed(1)}cqw;--rt:${((Math.random()-.5)*60)|0}deg`;
   el.addEventListener('animationend',()=>el.remove());msgs.appendChild(el);
 }
 function show(i,force){
@@ -629,7 +629,7 @@ function setPlay(p){playing=p;msgs.classList.toggle('paused',S.mode==='rise'&&!p
 function next(){if(idx<list.length-1){msgs.classList.add('out');setTimeout(()=>show(idx+1),700)}else if(qrOn()){msgs.classList.add('out');setTimeout(()=>{build();show(0)},700)}else setPlay(false)}
 function tick(now){
   if(S.mode==='rise'){
-    if(playing){const gap=S.dur*1.7/Math.max(1,S.per)*1000;if(now-riseLast>gap){riseLast=now;riseSpawn()}if(now-emoLast>520){emoLast=now;emoSpawn()}}
+    if(playing){const gap=S.dur*1.7/Math.max(1,S.per)*1000;if(now-riseLast>gap){riseLast=now;riseSpawn()}if(now-emoLast>1800){emoLast=now;emoSpawn()}}
     $('#prog').style.width=(riseMs.length?((riseI%riseMs.length)/riseMs.length*100):0)+'%';requestAnimationFrame(tick);return}
   if(playing){elapsed=(now-t0)/1000;if(elapsed>=dur(list[idx])&&!msgs.classList.contains('out'))next()}
   const before=list.slice(0,idx).reduce((a,s)=>a+dur(s),0),all=list.reduce((a,s)=>a+dur(s),0)||1;
