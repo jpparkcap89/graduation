@@ -76,6 +76,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:20px;padding:0 c
 #fx{width:100%;height:100%;pointer-events:none}
 .fade{animation:fadein .9s ease}
 @keyframes fadein{from{opacity:0}}
+/* 배경이 바뀔 때: 앞 사진이 천천히 사라지며 새 사진이 겹쳐 드러납니다 */
+.bg-out{pointer-events:none;animation:bgOut 1.8s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes bgOut{to{opacity:0;transform:scale(1.025)}}
+.bg.bg-in{animation:bgIn 2.2s cubic-bezier(.2,.7,.2,1)}
+@keyframes bgIn{from{transform:scale(1.05)}}
 .ctrl{display:flex;align-items:center;gap:6px;margin-top:12px}
 .ib{width:44px;height:44px;border:0;background:none;border-radius:10px;display:grid;place-items:center;color:var(--ink)}
 .ib:hover{background:var(--soft)}
@@ -548,6 +553,14 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 
 const bg=$('#bg'),msgs=$('#msgs');
 let curScene='';
+function swapBg(id){
+  const old=bg.className.match(/\bs-[a-z0-9]+/i);
+  if(old&&old[0]!=='s-'+id&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const o=document.createElement('div');o.className='bg '+old[0]+' bg-out';o.setAttribute('aria-hidden','true');
+    bg.after(o);o.addEventListener('animationend',()=>o.remove());setTimeout(()=>o.remove(),2600);
+    bg.className='bg s-'+id;void bg.offsetWidth;bg.classList.add('bg-in');
+  }else bg.className='bg s-'+id+(old?'':' fade');
+}
 let riseMs=[],riseI=0,riseLast=0,emoLast=0,riseScene='';
 const EMO={friends:['🎓','🌸','😊','💙','✨','🤝','🌈'],thanks:['🍎','💐','🙏','💌','🌷'],cheer:['🎉','👏','🌟','💐','🥳'],gthanks:['🙏','💖','🌷','💌']};
 const DARK=['chalk','chalk2'];
@@ -557,7 +570,7 @@ function riseScene_(i){const pool=S.scene;if(!S.mix||pool.length<2)return pool[0
 function riseSet(id,force){
   const sc=SCENES.find(x=>x.id===id)||SCENES[0];
   if(riseScene===id&&!force)return sc;riseScene=id;if(sc.custom)ensureBg(sc.id);
-  bg.className='bg s-'+sc.id;bg.classList.add('fade');setFx(sc.fx);curScene=sc.id;
+  swapBg(sc.id);setFx(sc.fx);curScene=sc.id;
   const font=S.font==='auto'?sc.font:S.font;msgs.style.fontFamily=`"${font}",cursive`;
   msgs.style.color=sc.ink==='multi'?'#3a2a2a':sc.ink;msgs.style.textShadow=sc.sh||'none';msgs.classList.toggle('dk',DARK.includes(sc.id));
   return sc;
@@ -593,7 +606,7 @@ function show(i,force){
   idx=Math.max(0,Math.min(i,list.length-1));
   const s=list[idx],sc=SCENES.find(x=>x.id===s.scene)||SCENES[0];
   if(sc.custom)ensureBg(sc.id);
-  if(curScene!==sc.id||force){bg.className='bg s-'+sc.id;if(curScene!==sc.id){bg.classList.add('fade');setFx(sc.fx)}curScene=sc.id}
+  if(curScene!==sc.id||force){if(curScene!==sc.id){swapBg(sc.id);setFx(sc.fx)}else bg.className='bg s-'+sc.id;curScene=sc.id}
   const font=S.font==='auto'?sc.font:S.font,fs=(FSCALE[font]||1)*S.size;
   msgs.className='';msgs.style.fontFamily=`"${font}",cursive`;msgs.style.color=sc.ink==='multi'?'#3a2a2a':sc.ink;msgs.style.textShadow=sc.sh||'none';
   if(s.type!=='msg'){
