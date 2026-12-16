@@ -26,12 +26,12 @@ function setup() {
     if (!sh) sh = ss.insertSheet(n);
     if (sh.getLastRow() === 0) sh.appendRow(SHEETS[n]);
     sh.setFrozenRows(1);
-    sh.getRange('A:D').setNumberFormat('@');
+    SHEETS[n].forEach((k, i) => { if (TEXT_KEYS.indexOf(k) >= 0) sh.getRange(1, i + 1, sh.getMaxRows(), 1).setNumberFormat('@'); });
   });
-  PropertiesService.getScriptProperties().setProperty('SETUP_V', '1');
+  PropertiesService.getScriptProperties().setProperty('SETUP_V', '2');
 }
 function ensure() {
-  if (PropertiesService.getScriptProperties().getProperty('SETUP_V') !== '1') withLock(setup);
+  if (PropertiesService.getScriptProperties().getProperty('SETUP_V') !== '2') withLock(setup);
 }
 
 function doGet() {
@@ -60,10 +60,20 @@ function book() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : Spreadsh
 function sheet(n) { return book().getSheetByName(n); }
 function rows(n) {
   const sh = sheet(n), v = sh.getDataRange().getValues(), h = v.shift();
-  return v.map((r, i) => { const o = { _row: i + 2 }; h.forEach((k, j) => o[k] = (k === 'id' || k === 'code' || k === 'owner' || k === 'text' || k === 'name') ? String(r[j]) : r[j]); return o; });
+  return v.map((r, i) => { const o = { _row: i + 2 }; h.forEach((k, j) => o[k] = TEXT_KEYS.indexOf(k) >= 0 ? String(r[j]) : r[j]); return o; });
 }
-function append(n, o) { sheet(n).appendRow(SHEETS[n].map(k => o[k] === undefined ? '' : o[k])); }
-function setCell(n, row, key, val) { sheet(n).getRange(row, SHEETS[n].indexOf(key) + 1).setValue(val); }
+const TEXT_KEYS = ['id', 'code', 'title', 'owner', 'text', 'name', 'status', 'salt', 'hash', 'settings'];
+// 시트가 '6-1'을 날짜로, '0123'을 숫자로 바꾸지 않도록 글자 칸은 서식을 '일반 텍스트(@)'로 정한 뒤 씁니다
+function append(n, o) {
+  const sh = sheet(n), keys = SHEETS[n], row = sh.getLastRow() + 1;
+  const rg = sh.getRange(row, 1, 1, keys.length);
+  rg.setNumberFormats([keys.map(k => TEXT_KEYS.indexOf(k) >= 0 ? '@' : 'General')]);
+  rg.setValues([keys.map(k => o[k] === undefined ? '' : (TEXT_KEYS.indexOf(k) >= 0 ? String(o[k]) : o[k]))]);
+}
+function setCell(n, row, key, val) {
+  const c = sheet(n).getRange(row, SHEETS[n].indexOf(key) + 1);
+  if (TEXT_KEYS.indexOf(key) >= 0) { c.setNumberFormat('@'); c.setValue(String(val)); } else c.setValue(val);
+}
 function clean(s, max) { return String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max); }
 function withLock(f) {
   const lock = LockService.getScriptLock();
