@@ -197,13 +197,13 @@ $('#login').onsubmit=async e=>{e.preventDefault();$('#lE').textContent='';
 $('#bOut').onclick=out;
 $('#bPw').onclick=()=>modal('관리자 비밀번호 바꾸기','<label for="f1" class="mute">새 비밀번호 (6자 이상)</label><input id="f1" type="password" minlength="6" required autocomplete="new-password">','바꾸기',async()=>{await api('adminChangePw',{newPw:$('#f1').value});toast('관리자 비밀번호를 바꿨어요.')});
 
-const SCN=[["chalk", "칠판"], ["sunset", "노을 진 교실"], ["fire", "불꽃놀이"], ["balloon", "풍선"], ["stars", "별 헤는 밤"], ["plane", "종이비행기"], ["rolling", "롤링페이퍼"], ["curtain", "커튼콜"], ["letter", "편지"], ["snow", "눈 오는 운동장"], ["bubbles", "비눗방울 언덕"], ["cherry", "벚꽃 교정"], ["pinkcap", "분홍 졸업모"], ["yulpo1", "율포초 노을"], ["yulpo2", "율포초 벚꽃"], ["yulpo3", "율포초 벚꽃길"], ["yulpo4", "율포초 봄 운동장"], ["yulpo5", "율포초 눈 오는 날"], ["yulpo6", "율포초 분홍 노을"], ["yulpo7", "율포초 수채화"], ["balloons2", "풍선 꽃밭"]];
+const SCN=[["chalk", "칠판"], ["bubbles", "비눗방울 언덕"], ["cherry", "벚꽃 교정"], ["pinkcap", "분홍 졸업모"], ["yulpo1", "율포초 노을"], ["yulpo2", "율포초 벚꽃"], ["yulpo3", "율포초 벚꽃길"], ["yulpo4", "율포초 봄 운동장"], ["yulpo5", "율포초 눈 오는 날"], ["yulpo6", "율포초 분홍 노을"], ["yulpo7", "율포초 수채화"], ["balloons2", "풍선 꽃밭"]];
 let hidden=new Set(),custom=[];
 let list=[],sp={},allR=[],spRooms=[],rvCode='',rvMsgs=[],filt='pending';
 const glink=()=>new URL('write?g',location.href).href;
 /* 배경 관리 */
 function paintBg(){
-  $('#bgg').innerHTML=SCN.map(([id,n])=>`<div class="bgi${hidden.has(id)?' off':''}"><img src="img/th/${id}.webp" alt="" loading="lazy"><b>${esc(n)}</b><button class="btn" type="button" data-bg="${id}">${hidden.has(id)?'되살리기':'🗑 삭제'}</button></div>`).join('')+
+  $('#bgg').innerHTML=SCN.map(([id,n])=>`<div class="bgi${hidden.has(id)?' off':''}"><img src="img/th/${id}.webp?v=2" alt="" loading="lazy"><b>${esc(n)}</b><button class="btn" type="button" data-bg="${id}">${hidden.has(id)?'되살리기':'🗑 삭제'}</button></div>`).join('')+
     custom.map(c=>`<div class="bgi"><img src="${/^data:image\//.test(c.thumb)?c.thumb:''}" alt=""><b>${esc(c.name)}<span class="tag">올린 배경</span></b><button class="btn" type="button" data-cu="${esc(c.id)}">🗑 삭제</button></div>`).join('');
 }
 $('#bgg').addEventListener('click',e=>{const b=e.target.closest('[data-cu]');if(!b)return;const c=custom.find(x=>x.id===b.dataset.cu);
