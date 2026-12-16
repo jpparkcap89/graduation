@@ -4,8 +4,8 @@
  * 설치
  * 1) 구글 시트를 만들고 Apps Script 프로젝트를 엽니다. (시트에 붙은 스크립트가 아니면 SHEET_ID에 시트 ID를 넣습니다)
  * 2) 이 파일 내용을 Code.gs에 붙여 넣고 저장합니다.
- * 3) 아래 ADMIN_FIRST_PW 를 원하는 관리자 비밀번호로 바꾼 뒤, 함수 목록에서 setup 을 한 번 실행해 권한을 허용합니다.
- *    (teachers / rooms / messages 시트가 만들어지고 관리자 비밀번호가 저장됩니다. 실행 후 ADMIN_FIRST_PW 는 지워도 됩니다)
+ * 3) 시트(teachers / rooms / messages)는 첫 요청 때 저절로 만들어집니다.
+ *    관리자 비밀번호는 admin.html 을 처음 열 때 정합니다.
  * 4) [배포] > [새 배포] > 유형 '웹 앱' / 실행: 나 / 액세스: 모든 사용자 → 배포
  * 5) 나온 웹 앱 URL(…/exec)을 프론트엔드 config.js 의 GAS_URL 에 넣습니다.
  * 코드를 고친 뒤에는 [배포 관리] > 연필 > 버전 '새 버전'으로 다시 배포해야 반영됩니다.
@@ -17,7 +17,6 @@ const SHEETS = {
   messages: ['id', 'code', 'text', 'name', 'status', 'created']
 };
 const SHEET_ID = '1VuJFchIBxnsJPciYmi3QGw0tyLr37iURQ0Bx4D8vhKI'; // 졸업식 메시지 시트
-const ADMIN_FIRST_PW = '여기에-관리자-비밀번호';
 const MAX_TEXT = 80, MAX_NAME = 20, TOKEN_SEC = 21600; // 토큰 6시간
 
 function setup() {
@@ -29,12 +28,10 @@ function setup() {
     sh.setFrozenRows(1);
     sh.getRange('A:D').setNumberFormat('@');
   });
-  const p = PropertiesService.getScriptProperties();
-  if (!p.getProperty('ADMIN_HASH')) {
-    if (!ADMIN_FIRST_PW || ADMIN_FIRST_PW.indexOf('여기에') === 0) throw new Error('ADMIN_FIRST_PW 를 먼저 정해 주세요.');
-    const salt = Utilities.getUuid();
-    p.setProperties({ ADMIN_SALT: salt, ADMIN_HASH: hash(ADMIN_FIRST_PW, salt) });
-  }
+  PropertiesService.getScriptProperties().setProperty('SETUP_V', '1');
+}
+function ensure() {
+  if (PropertiesService.getScriptProperties().getProperty('SETUP_V') !== '1') withLock(setup);
 }
 
 function doGet() {
@@ -44,6 +41,7 @@ function doGet() {
 function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents || '{}'); } catch (err) { return out({ ok: false, error: '잘못된 요청입니다.' }); }
+  try { ensure(); } catch (err) { return out({ ok: false, error: '시트를 준비하지 못했어요: ' + err.message }); }
   const fn = API[req.action];
   if (!fn) return out({ ok: false, error: '알 수 없는 요청입니다.' });
   try {
@@ -220,9 +218,26 @@ const API = {
   },
 
   // 관리자
+  adminState() {
+    return { hasAdmin: !!PropertiesService.getScriptProperties().getProperty('ADMIN_HASH') };
+  },
+  // 처음 한 번만: 관리자 비밀번호 정하기
+  adminSetup(req) {
+    const pw = String(req.pw || '');
+    if (pw.length < 6) throw new Error('관리자 비밀번호는 6자 이상이어야 합니다.');
+    return withLock(() => {
+      const p = PropertiesService.getScriptProperties();
+      if (p.getProperty('ADMIN_HASH')) throw new Error('관리자 비밀번호가 이미 정해져 있어요. 로그인해 주세요.');
+      const salt = Utilities.getUuid();
+      p.setProperties({ ADMIN_SALT: salt, ADMIN_HASH: hash(pw, salt) });
+      const t = Utilities.getUuid().replace(/-/g, '');
+      CacheService.getScriptCache().put('t_' + t, '#admin', TOKEN_SEC);
+      return { token: t };
+    });
+  },
   adminLogin(req) {
     const p = PropertiesService.getScriptProperties(), fail = failGuard('#admin');
-    if (!p.getProperty('ADMIN_HASH')) throw new Error('먼저 Apps Script에서 setup 을 실행해 주세요.');
+    if (!p.getProperty('ADMIN_HASH')) throw new Error('관리자 비밀번호를 먼저 정해 주세요.');
     if (hash(String(req.pw || ''), p.getProperty('ADMIN_SALT')) !== p.getProperty('ADMIN_HASH')) { fail(); throw new Error('관리자 비밀번호가 맞지 않습니다.'); }
     const t = Utilities.getUuid().replace(/-/g, '');
     CacheService.getScriptCache().put('t_' + t, '#admin', TOKEN_SEC);

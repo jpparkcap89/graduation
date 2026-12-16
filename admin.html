@@ -66,11 +66,13 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
 </header>
 <main>
   <form class="box" id="login" style="max-width:420px;margin:40px auto">
-    <p class="eyebrow">ADMIN</p><h2>🔐 관리자 로그인</h2>
+    <p class="eyebrow">ADMIN</p><h2 id="lH">🔐 관리자 로그인</h2>
+    <p class="mute" id="lD" hidden>처음 오셨네요. 앞으로 쓸 <strong>관리자 비밀번호</strong>를 정해 주세요. (6자 이상)</p>
     <label for="pw" class="mute">관리자 비밀번호</label>
     <input id="pw" type="password" autocomplete="current-password" required>
+    <div id="pw2W" hidden><label for="pw2" class="mute">한 번 더 입력</label><input id="pw2" type="password" autocomplete="new-password"></div>
     <p class="err" id="lE"></p>
-    <button class="btn pri" style="width:100%;margin-top:6px">들어가기</button>
+    <button class="btn pri" id="lB" style="width:100%;margin-top:6px">들어가기</button>
   </form>
 
   <div id="app" hidden>
@@ -123,10 +125,14 @@ function modal(h,b,ok,f){$('#dH').textContent=h;$('#dB').innerHTML=b;$('#dE').te
 $('#dX').onclick=()=>dlg.close();
 $('#dF').onsubmit=async e=>{e.preventDefault();$('#dOk').disabled=true;try{await run();dlg.close()}catch(err){$('#dE').textContent=err.message}finally{$('#dOk').disabled=false}};
 
-function ui(){const on=!!tok;$('#login').hidden=on;$('#app').hidden=!on;$('#bPw').hidden=!on;$('#bOut').hidden=!on;if(on)load()}
+function ui(){const on=!!tok;if(!on)state();$('#login').hidden=on;$('#app').hidden=!on;$('#bPw').hidden=!on;$('#bOut').hidden=!on;if(on)load()}
 function out(){tok='';try{localStorage.removeItem('gradshow-admin')}catch(e){}ui()}
+let first=false;
+async function state(){try{first=!(await api('adminState')).hasAdmin}catch(e){$('#lE').textContent=e.message;return}
+  $('#lD').hidden=!first;$('#pw2W').hidden=!first;$('#pw2').required=first;$('#lH').textContent=first?'🔐 관리자 비밀번호 정하기':'🔐 관리자 로그인';$('#lB').textContent=first?'정하고 들어가기':'들어가기';$('#pw').autocomplete=first?'new-password':'current-password'}
 $('#login').onsubmit=async e=>{e.preventDefault();$('#lE').textContent='';
-  try{tok=(await api('adminLogin',{pw:$('#pw').value})).token;try{localStorage.setItem('gradshow-admin',tok)}catch(e){}$('#pw').value='';ui()}catch(err){$('#lE').textContent=err.message}};
+  if(first&&$('#pw').value!==$('#pw2').value){$('#lE').textContent='두 비밀번호가 서로 달라요.';return}
+  try{tok=(await api(first?'adminSetup':'adminLogin',{pw:$('#pw').value})).token;first=false;try{localStorage.setItem('gradshow-admin',tok)}catch(e){}$('#pw').value='';ui()}catch(err){$('#lE').textContent=err.message}};
 $('#bOut').onclick=out;
 $('#bPw').onclick=()=>modal('관리자 비밀번호 바꾸기','<label for="f1" class="mute">새 비밀번호 (6자 이상)</label><input id="f1" type="password" minlength="6" required autocomplete="new-password">','바꾸기',async()=>{await api('adminChangePw',{newPw:$('#f1').value});toast('관리자 비밀번호를 바꿨어요.')});
 
