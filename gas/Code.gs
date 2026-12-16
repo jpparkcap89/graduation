@@ -1,0 +1,294 @@
+/**
+ * 졸업 메시지 상영회 — 백엔드 (Google Apps Script + Google Sheets)
+ *
+ * 설치
+ * 1) 새 구글 시트를 만들고 [확장 프로그램] > [Apps Script]를 엽니다.
+ * 2) 이 파일 내용을 Code.gs에 붙여 넣고 저장합니다.
+ * 3) 아래 ADMIN_FIRST_PW 를 원하는 관리자 비밀번호로 바꾼 뒤, 함수 목록에서 setup 을 한 번 실행해 권한을 허용합니다.
+ *    (teachers / rooms / messages 시트가 만들어지고 관리자 비밀번호가 저장됩니다. 실행 후 ADMIN_FIRST_PW 는 지워도 됩니다)
+ * 4) [배포] > [새 배포] > 유형 '웹 앱' / 실행: 나 / 액세스: 모든 사용자 → 배포
+ * 5) 나온 웹 앱 URL(…/exec)을 프론트엔드 config.js 의 GAS_URL 에 넣습니다.
+ * 코드를 고친 뒤에는 [배포 관리] > 연필 > 버전 '새 버전'으로 다시 배포해야 반영됩니다.
+ */
+
+const SHEETS = {
+  teachers: ['id', 'name', 'salt', 'hash', 'created'],
+  rooms: ['code', 'title', 'owner', 'open', 'settings', 'created'],
+  messages: ['id', 'code', 'text', 'name', 'status', 'created']
+};
+const ADMIN_FIRST_PW = '여기에-관리자-비밀번호';
+const MAX_TEXT = 80, MAX_NAME = 20, TOKEN_SEC = 21600; // 토큰 6시간
+
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  Object.keys(SHEETS).forEach(n => {
+    let sh = ss.getSheetByName(n);
+    if (!sh) sh = ss.insertSheet(n);
+    if (sh.getLastRow() === 0) sh.appendRow(SHEETS[n]);
+    sh.setFrozenRows(1);
+    sh.getRange('A:D').setNumberFormat('@');
+  });
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('ADMIN_HASH')) {
+    if (!ADMIN_FIRST_PW || ADMIN_FIRST_PW.indexOf('여기에') === 0) throw new Error('ADMIN_FIRST_PW 를 먼저 정해 주세요.');
+    const salt = Utilities.getUuid();
+    p.setProperties({ ADMIN_SALT: salt, ADMIN_HASH: hash(ADMIN_FIRST_PW, salt) });
+  }
+}
+
+function doGet() {
+  return out({ ok: true, app: 'graduation-show' });
+}
+
+function doPost(e) {
+  let req;
+  try { req = JSON.parse(e.postData.contents || '{}'); } catch (err) { return out({ ok: false, error: '잘못된 요청입니다.' }); }
+  const fn = API[req.action];
+  if (!fn) return out({ ok: false, error: '알 수 없는 요청입니다.' });
+  try {
+    return out(Object.assign({ ok: true }, fn(req) || {}));
+  } catch (err) {
+    return out({ ok: false, error: String(err.message || err) });
+  }
+}
+
+function out(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------- 시트 도우미 ---------- */
+function sheet(n) { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(n); }
+function rows(n) {
+  const sh = sheet(n), v = sh.getDataRange().getValues(), h = v.shift();
+  return v.map((r, i) => { const o = { _row: i + 2 }; h.forEach((k, j) => o[k] = (k === 'id' || k === 'code' || k === 'owner' || k === 'text' || k === 'name') ? String(r[j]) : r[j]); return o; });
+}
+function append(n, o) { sheet(n).appendRow(SHEETS[n].map(k => o[k] === undefined ? '' : o[k])); }
+function setCell(n, row, key, val) { sheet(n).getRange(row, SHEETS[n].indexOf(key) + 1).setValue(val); }
+function clean(s, max) { return String(s || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max); }
+function withLock(f) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return f(); } finally { lock.releaseLock(); }
+}
+
+/* ---------- 인증 ---------- */
+function hash(pw, salt) {
+  let h = salt + pw;
+  for (let i = 0; i < 300; i++) h = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h + salt, Utilities.Charset.UTF_8));
+  return h;
+}
+function issue(id) {
+  const t = Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put('t_' + t, id, TOKEN_SEC);
+  return t;
+}
+function who(req) {
+  const id = req.token && CacheService.getScriptCache().get('t_' + req.token);
+  if (!id || id === '#admin') throw new Error('로그인이 필요합니다. 다시 로그인해 주세요.');
+  return id;
+}
+function admin(req) {
+  if (!req.token || CacheService.getScriptCache().get('t_' + req.token) !== '#admin') throw new Error('로그인이 필요합니다. 관리자 비밀번호로 다시 로그인해 주세요.');
+}
+function failGuard(key) {
+  const c = CacheService.getScriptCache(), n = Number(c.get('f_' + key) || 0);
+  if (n >= 10) throw new Error('비밀번호를 여러 번 틀렸어요. 10분 뒤에 다시 해 주세요.');
+  return () => c.put('f_' + key, String(n + 1), 600);
+}
+function removeRooms(codes) {
+  const set = new Set(codes);
+  rows('messages').filter(m => set.has(m.code)).map(m => m._row).sort((a, b) => b - a).forEach(r => sheet('messages').deleteRow(r));
+  rows('rooms').filter(r => set.has(r.code)).map(r => r._row).sort((a, b) => b - a).forEach(r => sheet('rooms').deleteRow(r));
+}
+function myRoom(req) {
+  const id = who(req);
+  const r = rows('rooms').find(x => x.code === String(req.code || '').replace(/\D/g, ''));
+  if (!r || r.owner !== id) throw new Error('이 반에 대한 권한이 없습니다.');
+  return r;
+}
+function newCode() {
+  const used = new Set(rows('rooms').map(r => r.code));
+  if (used.size > 8000) throw new Error('학급 코드를 더 만들 수 없어요. 쓰지 않는 반을 지워 주세요.');
+  let c;
+  do { c = String(1000 + Math.floor(Math.random() * 9000)); } while (used.has(c));
+  return c;
+}
+function roomOut(r) {
+  let s = {}; try { s = JSON.parse(r.settings || '{}'); } catch (e) {}
+  return { code: r.code, title: r.title, open: r.open === true || r.open === 'TRUE', settings: s };
+}
+function msgOut(m) { return { id: m.id, text: m.text, name: m.name, status: m.status, created: m.created }; }
+
+/* ---------- API ---------- */
+const API = {
+  // 로그인 화면의 선생님 목록 (이름만 공개)
+  teachers() {
+    return { teachers: rows('teachers').map(t => ({ id: t.id, name: t.name })).sort((a, b) => a.name.localeCompare(b.name, 'ko')) };
+  },
+  login(req) {
+    const id = clean(req.id, 30), t = rows('teachers').find(x => x.id === id);
+    const fail = failGuard(id);
+    if (!t || hash(String(req.pw || ''), t.salt) !== t.hash) { fail(); throw new Error('비밀번호가 맞지 않습니다.'); }
+    return { token: issue(id), id, name: t.name };
+  },
+  logout(req) { if (req.token) CacheService.getScriptCache().remove('t_' + req.token); },
+  changePw(req) {
+    const id = who(req), t = rows('teachers').find(x => x.id === id);
+    if (hash(String(req.pw || ''), t.salt) !== t.hash) throw new Error('지금 비밀번호가 맞지 않습니다.');
+    if (String(req.newPw || '').length < 4) throw new Error('새 비밀번호는 4자 이상이어야 합니다.');
+    setCell('teachers', t._row, 'hash', hash(String(req.newPw), t.salt));
+  },
+
+  rooms(req) {
+    const id = who(req), all = rows('messages');
+    return {
+      rooms: rows('rooms').filter(r => r.owner === id).map(r => {
+        const ms = all.filter(m => m.code === r.code);
+        return Object.assign(roomOut(r), { pending: ms.filter(m => m.status === 'pending').length, approved: ms.filter(m => m.status === 'approved').length });
+      })
+    };
+  },
+  createRoom(req) {
+    const id = who(req), title = clean(req.title, 40) || '우리 반';
+    return withLock(() => {
+      const code = newCode();
+      append('rooms', { code, title, owner: id, open: true, settings: '{}', created: new Date() });
+      return { room: { code, title, open: true, settings: {}, pending: 0, approved: 0 } };
+    });
+  },
+  updateRoom(req) {
+    const r = myRoom(req);
+    if (req.title !== undefined) setCell('rooms', r._row, 'title', clean(req.title, 40) || r.title);
+    if (req.open !== undefined) setCell('rooms', r._row, 'open', !!req.open);
+    if (req.settings !== undefined) setCell('rooms', r._row, 'settings', JSON.stringify(req.settings).slice(0, 20000));
+  },
+  deleteRoom(req) {
+    const r = myRoom(req);
+    withLock(() => removeRooms([r.code]));
+  },
+
+  // 학생용 (로그인 없음)
+  roomInfo(req) {
+    const r = rows('rooms').find(x => x.code === String(req.code || '').replace(/\D/g, ''));
+    if (!r) throw new Error('학급 번호를 찾을 수 없어요. 선생님께 다시 확인해 주세요.');
+    const o = roomOut(r);
+    return { room: { code: o.code, title: o.title, open: o.open } };
+  },
+  submit(req) {
+    const code = String(req.code || '').replace(/\D/g, '');
+    const text = clean(req.text, MAX_TEXT), name = clean(req.name, MAX_NAME);
+    if (text.length < 2) throw new Error('문구를 두 글자 이상 적어 주세요.');
+    const r = rows('rooms').find(x => x.code === code);
+    if (!r) throw new Error('반 코드를 찾을 수 없어요.');
+    if (!roomOut(r).open) throw new Error('지금은 문구를 받지 않고 있어요.');
+    const cache = CacheService.getScriptCache(), k = 'rate_' + code, n = Number(cache.get(k) || 0);
+    if (n > 60) throw new Error('잠시 뒤에 다시 보내 주세요.');
+    cache.put(k, String(n + 1), 60);
+    withLock(() => append('messages', { id: 'm' + Utilities.getUuid().slice(0, 8), code, text, name, status: 'pending', created: new Date() }));
+  },
+
+  // 교사용
+  messages(req) {
+    const r = myRoom(req);
+    return { room: roomOut(r), messages: rows('messages').filter(m => m.code === r.code).map(msgOut) };
+  },
+  addMessage(req) {
+    const r = myRoom(req), text = clean(req.text, MAX_TEXT), name = clean(req.name, MAX_NAME);
+    if (!text) throw new Error('문구를 적어 주세요.');
+    const m = { id: 'm' + Utilities.getUuid().slice(0, 8), code: r.code, text, name, status: 'approved', created: new Date() };
+    withLock(() => append('messages', m));
+    return { message: msgOut(m) };
+  },
+  setStatus(req) {
+    const r = myRoom(req), ids = new Set(req.ids || []), st = req.status;
+    if (['pending', 'approved', 'rejected'].indexOf(st) < 0) throw new Error('잘못된 상태입니다.');
+    withLock(() => rows('messages').forEach(m => { if (m.code === r.code && ids.has(m.id)) setCell('messages', m._row, 'status', st); }));
+  },
+  editMessage(req) {
+    const r = myRoom(req);
+    const m = rows('messages').find(x => x.code === r.code && x.id === req.id);
+    if (!m) throw new Error('문구를 찾을 수 없습니다.');
+    if (req.text !== undefined) setCell('messages', m._row, 'text', clean(req.text, MAX_TEXT));
+    if (req.name !== undefined) setCell('messages', m._row, 'name', clean(req.name, MAX_NAME));
+  },
+  deleteMessages(req) {
+    const r = myRoom(req), ids = new Set(req.ids || []);
+    withLock(() => rows('messages').filter(m => m.code === r.code && ids.has(m.id)).map(m => m._row).sort((a, b) => b - a)
+      .forEach(row => sheet('messages').deleteRow(row)));
+  },
+
+  // 관리자
+  adminLogin(req) {
+    const p = PropertiesService.getScriptProperties(), fail = failGuard('#admin');
+    if (!p.getProperty('ADMIN_HASH')) throw new Error('먼저 Apps Script에서 setup 을 실행해 주세요.');
+    if (hash(String(req.pw || ''), p.getProperty('ADMIN_SALT')) !== p.getProperty('ADMIN_HASH')) { fail(); throw new Error('관리자 비밀번호가 맞지 않습니다.'); }
+    const t = Utilities.getUuid().replace(/-/g, '');
+    CacheService.getScriptCache().put('t_' + t, '#admin', TOKEN_SEC);
+    return { token: t };
+  },
+  adminList(req) {
+    admin(req);
+    const rs = rows('rooms'), ms = rows('messages');
+    return {
+      teachers: rows('teachers').map(t => {
+        const mine = rs.filter(r => r.owner === t.id).map(r => r.code);
+        return { id: t.id, name: t.name, rooms: mine.length, messages: ms.filter(m => mine.indexOf(m.code) >= 0).length };
+      })
+    };
+  },
+  adminAddTeacher(req) {
+    admin(req);
+    const name = clean(req.name, 20), pw = String(req.pw || '');
+    if (!name) throw new Error('선생님 이름을 적어 주세요.');
+    if (pw.length < 4) throw new Error('처음 비밀번호는 4자 이상이어야 합니다.');
+    return withLock(() => {
+      if (rows('teachers').some(t => t.name === name)) throw new Error('같은 이름이 이미 있어요. 반 이름 등을 붙여 구분해 주세요.');
+      const id = 't' + Utilities.getUuid().slice(0, 8), salt = Utilities.getUuid();
+      append('teachers', { id, name, salt, hash: hash(pw, salt), created: new Date() });
+      return { teacher: { id, name, rooms: 0, messages: 0 } };
+    });
+  },
+  adminRename(req) {
+    admin(req);
+    const t = rows('teachers').find(x => x.id === req.id), name = clean(req.name, 20);
+    if (!t || !name) throw new Error('이름을 확인해 주세요.');
+    setCell('teachers', t._row, 'name', name);
+  },
+  adminResetPw(req) {
+    admin(req);
+    const t = rows('teachers').find(x => x.id === req.id);
+    if (!t) throw new Error('선생님을 찾을 수 없습니다.');
+    if (String(req.pw || '').length < 4) throw new Error('새 비밀번호는 4자 이상이어야 합니다.');
+    setCell('teachers', t._row, 'hash', hash(String(req.pw), t.salt));
+    CacheService.getScriptCache().remove('f_' + t.id);
+  },
+  adminDeleteTeacher(req) {
+    admin(req);
+    withLock(() => {
+      const t = rows('teachers').find(x => x.id === req.id);
+      if (!t) throw new Error('선생님을 찾을 수 없습니다.');
+      removeRooms(rows('rooms').filter(r => r.owner === t.id).map(r => r.code));
+      sheet('teachers').deleteRow(t._row);
+    });
+  },
+  // 졸업식장 전체 상영: 모든 학급의 '상영' 문구
+  adminShow(req) {
+    admin(req);
+    const ts = {}; rows('teachers').forEach(t => ts[t.id] = t.name);
+    const ms = rows('messages').filter(m => m.status === 'approved');
+    const rooms = rows('rooms').map(r => ({ code: r.code, title: r.title, teacher: ts[r.owner] || '', count: ms.filter(m => m.code === r.code).length }));
+    let settings = {};
+    try { settings = JSON.parse(PropertiesService.getScriptProperties().getProperty('SHOW_SETTINGS') || '{}'); } catch (e) {}
+    return { rooms, settings, messages: ms.map(m => ({ id: m.id, code: m.code, text: m.text, name: m.name, status: 'approved' })) };
+  },
+  adminSaveShow(req) {
+    admin(req);
+    PropertiesService.getScriptProperties().setProperty('SHOW_SETTINGS', JSON.stringify(req.settings || {}).slice(0, 8000));
+  },
+  adminChangePw(req) {
+    admin(req);
+    if (String(req.newPw || '').length < 6) throw new Error('새 관리자 비밀번호는 6자 이상이어야 합니다.');
+    const salt = Utilities.getUuid();
+    PropertiesService.getScriptProperties().setProperties({ ADMIN_SALT: salt, ADMIN_HASH: hash(String(req.newPw), salt) });
+  }
+};
