@@ -363,6 +363,10 @@ dialog.wide{width:min(94vw,460px)}
 .card .s{font-size:2.8cqw;margin-top:2cqw;opacity:.85}
 .card .t,.card .s{opacity:0;animation:rise 1.4s ease forwards}
 .card .s{animation-delay:.9s}
+/* 엔딩 크레딧 */
+.card .cr{margin-top:4cqw;font-family:"Pretendard Variable",Pretendard,sans-serif;font-size:1.45cqw;font-weight:600;line-height:1.75;letter-spacing:.02em;opacity:0;animation:crIn 1.6s ease 2s forwards}
+.card .cr span{display:block}
+@keyframes crIn{from{opacity:0;transform:translateY(1cqw)}to{opacity:.8;transform:none}}
 @keyframes rise{from{opacity:0;transform:translateY(1.5cqw)}to{opacity:1;transform:none}}
 </style>
 
@@ -553,6 +557,8 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 
 const bg=$('#bg'),msgs=$('#msgs');
 let curScene='';
+/* 엔딩 크레딧: 기본 배경 음악이 나올 때만 작곡 정보를 함께 보여요 */
+function credits(){return `<div class="cr">${S.bgm&&!userBgm?'<span>작곡: SUNO AI</span>':''}<span>앱 제작: with Claude</span></div>`}
 function swapBg(id){
   const old=bg.className.match(/\bs-[a-z0-9]+/i);
   if(old&&old[0]!=='s-'+id&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -611,7 +617,7 @@ function show(i,force){
   msgs.className='';msgs.style.fontFamily=`"${font}",cursive`;msgs.style.color=sc.ink==='multi'?'#3a2a2a':sc.ink;msgs.style.textShadow=sc.sh||'none';
   if(s.type!=='msg'){
     const t=s.type==='sec'?s.t:s.type==='open'?S.openT:S.endT,sub=s.type==='sec'?s.sub:s.type==='open'?S.openS:'';
-    msgs.innerHTML=`<div class="card" style="font-size:${fs}em${sc.area?`;padding-bottom:${Math.round((1-sc.area[1])*56)}cqw`:''}${sc.area&&sc.area.length>2?`;padding-left:${Math.round(sc.area[2]*100)}cqw;padding-right:${Math.round((1-sc.area[3])*100)}cqw`:''}"><div class="t">${esc(t)}</div>${sub?`<div class="s">${esc(sub)}</div>`:''}</div>`;
+    msgs.innerHTML=`<div class="card" style="font-size:${fs}em${sc.area?`;padding-bottom:${Math.round((1-sc.area[1])*56)}cqw`:''}${sc.area&&sc.area.length>2?`;padding-left:${Math.round(sc.area[2]*100)}cqw;padding-right:${Math.round((1-sc.area[3])*100)}cqw`:''}"><div class="t">${esc(t)}</div>${sub?`<div class="s">${esc(sub)}</div>`:''}${s.type==='end'?credits():''}</div>`;
   }else{
     const n=s.items.length,slots=(qrOn()?SLOTS_QR:SLOTS)[Math.min(n,6)];
     const base={1:4.6,2:3.8,3:3.2,4:2.9,5:2.6,6:2.5}[n]*fs;
