@@ -34,7 +34,6 @@ textarea:focus,.in:focus{outline:none;border-color:var(--primary);box-shadow:0 0
 .seg2 span{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:16px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer;transition:all .25s cubic-bezier(.34,1.45,.64,1)}
 .seg2 input:checked+span{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 8px 18px -6px rgba(59,99,246,.5);transform:translateY(-2px)}
 .seg2 input:focus-visible+span{outline:2px solid var(--primary);outline-offset:3px}
-#clsWrap{margin-bottom:16px}select.in{min-height:48px}
 .cnt{text-align:right;color:var(--muted);font-size:13px;margin:4px 0 14px}
 .btn{width:100%;border:0;border-radius:999px;background:var(--primary);color:#fff;font-weight:750;font-size:17px;padding:14px;min-height:54px;cursor:pointer;margin-top:18px;box-shadow:0 10px 24px rgba(59,99,246,.3);transition:background .2s,transform .2s}
 .btn:hover{background:var(--primary-hover);transform:translateY(-2px)}
@@ -109,7 +108,8 @@ footer{margin-top:28px;color:var(--muted);font-size:13px;text-align:center}
   <div class="room"><b id="rTitle"></b><button type="button" id="bBack">학급 바꾸기</button></div>
   <div id="toWrap"><p class="lab">💌 누구에게 쓸까요?</p>
     <div class="seg2" role="radiogroup" aria-label="받는 사람"><label><input type="radio" name="to" value="friends" checked><span>🎓 친구들에게</span></label><label><input type="radio" name="to" value="teacher"><span>🍎 선생님께</span></label></div></div>
-  <div id="clsWrap" hidden><label for="cls">💐 어느 반에 보낼까요?</label><select id="cls" class="in"></select></div>
+  <div id="typeWrap" hidden><p class="lab">💐 어떤 메시지를 남길까요?</p>
+    <div class="seg2" role="radiogroup" aria-label="메시지 종류"><label><input type="radio" name="gt" value="cheer" checked><span>🎉 축하 메시지</span></label><label><input type="radio" name="gt" value="thanks"><span>🙏 감사 메시지</span></label></div></div>
   <label for="txt" id="txtL">✏️ 축하 문구</label>
   <textarea id="txt" maxlength="80" required placeholder="함께해서 정말 즐거웠어!"></textarea>
   <div class="cnt"><span id="n">0</span> / 80</div>
@@ -129,14 +129,14 @@ footer{margin-top:28px;color:var(--muted);font-size:13px;text-align:center}
 <footer>© 졸업을 축하합니다 · 율포초등학교</footer>
 
 <script src="config.js?v=20261216"></script>
-<script src="loader.js?v=2"></script>
-<script src="help.js?v=2"></script>
+<script src="loader.js?v=3"></script>
+<script src="help.js?v=3"></script>
 <script>
 {
 const $=s=>document.querySelector(s),URL_=(window.GAS_URL||'').trim();
 async function api(action,data){
   if(!URL_)throw new Error('아직 준비 중이에요. 선생님께 알려 주세요.');
-  const load=window.Loader&&(action==='roomInfo'||action==='submit');if(load)Loader.start(action==='submit'?'<em>마음</em>을 졸업식 화면으로<br>보내는 중<span class="fl-dots"></span>':'');
+  const load=window.Loader&&(action==='roomInfo'||action==='submit'||action==='guestState');if(load)Loader.start(action==='submit'?'<em>마음</em>을 졸업식 화면으로<br>보내는 중<span class="fl-dots"></span>':'');
   let j;try{const r=await fetch(URL_,{method:'POST',body:JSON.stringify({action,...data})});j=await r.json()}
   catch(e){throw new Error('연결이 잠깐 끊겼어요. 다시 해 주세요.')}finally{if(load)Loader.end()}
   if(!j.ok)throw new Error(j.error||'오류가 났어요. 잠시 뒤 다시 해 주세요.');return j;
@@ -156,7 +156,7 @@ function paint(){
 async function verify(){
   root.classList.add('is-check');say('학급을 찾는 중');
   const t0=Date.now();let res,err;
-  try{res=await api('roomInfo',{code:input.value});if(!res.room.open)err='지금은 문구를 받지 않고 있어요.'}catch(e){err=e.message}
+  try{res=await api('roomInfo',{code:input.value});if(!res.room.open)err=res.room.kind==='guest'?'지금은 축하·감사 메시지를 받지 않고 있어요.':'지금은 문구를 받지 않고 있어요.'}catch(e){err=e.message}
   await new Promise(r=>setTimeout(r,Math.max(0,(rm?60:640)-(Date.now()-t0))));
   root.classList.remove('is-check');
   if(!err){root.classList.add('is-ok');say(res.room.title+'에 들어가요');input.blur();code=input.value;setup(res.room);
@@ -168,13 +168,13 @@ input.addEventListener('focus',paint);input.addEventListener('blur',paint);
 
 /* 들어온 공간에 맞게 쓰기 화면을 바꿉니다: 학급(친구/선생님께) · 학부모 · 교직원 */
 function setup(r){
-  kind=r.kind||'class';$('#rTitle').textContent=r.title;
-  $('#toWrap').hidden=kind!=='class';$('#clsWrap').hidden=kind!=='parent';
-  if(kind==='parent'){$('#cls').innerHTML='<option value="all">🎓 졸업생 모두에게</option>'+(r.classes||[]).map(c=>`<option value="${c.code}">${c.title.replace(/[&<>"']/g,'')}</option>`).join('')}
-  const nm={class:'예: 지우',parent:'예: 6-1 학부모',staff:'예: 6학년 담임 선생님'}[kind];$('#nm').placeholder=nm;
-  $('#txtL').textContent=kind==='class'?'✏️ 축하 문구':kind==='parent'?'💐 학부모님의 축하 말씀':'👩‍🏫 선생님의 축하 말씀';
-  $('#txt').placeholder=kind==='class'?'함께해서 정말 즐거웠어!':kind==='parent'?'졸업을 진심으로 축하합니다. 늘 응원할게요!':'멋지게 자란 여러분, 졸업을 축하해요!';
-  $('.note').innerHTML=kind==='parent'?'자녀 이름처럼 <strong>누구인지 알 수 있는 내용은 피해 주세요.</strong> 관리자가 확인한 말씀만 졸업식 화면에 나와요.':kind==='staff'?'관리자가 확인한 뒤 졸업식 화면에 나와요.':'누가 썼는지, 누구 이야기인지 <strong>알아볼 수 있는 내용은 피해 주세요.</strong> 선생님이 확인한 문구만 졸업식 화면에 나와요.';
+  kind=r.kind==='guest'?'guest':'class';$('#rTitle').textContent=r.title;
+  $('#toWrap').hidden=kind!=='class';$('#typeWrap').hidden=kind!=='guest';
+  $('#bBack').textContent=kind==='guest'?'처음으로':'학급 바꾸기';
+  $('#nm').placeholder=kind==='guest'?'예: 6-1 학부모, 3학년 담임':'예: 지우';
+  $('#txtL').textContent=kind==='guest'?'✏️ 메시지':'✏️ 축하 문구';
+  $('#txt').placeholder=kind==='guest'?'졸업을 진심으로 축하합니다. 늘 응원할게요!':'함께해서 정말 즐거웠어!';
+  $('.note').innerHTML=kind==='guest'?'자녀 이름처럼 <strong>누구인지 알 수 있는 내용은 피해 주세요.</strong> 관리자가 확인한 메시지만 졸업식 화면에 나와요.':'누가 썼는지, 누구 이야기인지 <strong>알아볼 수 있는 내용은 피해 주세요.</strong> 선생님이 확인한 문구만 졸업식 화면에 나와요.';
 }
 $('#bBack').onclick=()=>{code='';input.value='';paint();say('네 자리를 다 넣으면 바로 들어가요');step(1);input.focus()};
 $('#txt').oninput=()=>$('#n').textContent=$('#txt').value.length;
@@ -184,15 +184,17 @@ $('#s2').onsubmit=async e=>{
   const text=$('#txt').value.trim();if(text.length<2){$('#e2').textContent='두 글자 이상 적어 주세요.';return}
   if(Date.now()-last<8000){$('#e2').textContent='조금만 기다렸다가 보내 주세요.';return}
   $('#b2').disabled=true;$('#b2').textContent='보내는 중…';
-  const to=kind==='class'?(document.querySelector('input[name=to]:checked')||{}).value:kind==='parent'?$('#cls').value:'all';
+  const to=(document.querySelector(kind==='guest'?'input[name=gt]:checked':'input[name=to]:checked')||{}).value;
   try{await api('submit',{code,text,name:$('#nm').value.trim(),to});last=Date.now();$('#txt').value='';$('#n').textContent=0;step(3)}
   catch(err){$('#e2').textContent=err.message}
   finally{$('#b2').disabled=false;$('#b2').textContent='보내기'}
 };
 $('#bHelp').onclick=()=>Help.open('student',{only:true});
 $('#bMore').onclick=()=>{step(2);$('#txt').focus()};
-const q=new URLSearchParams(location.search).get('c');
-if(q&&/^\d{4}$/.test(q)){input.value=q;paint();verify()}else{input.focus();paint()}
+const qs=new URLSearchParams(location.search),q=qs.get('c');
+/* write?g : 관리자가 열어 둔 '축하·감사 메시지' 입장 링크 */
+if(qs.has('g')){(async()=>{try{const j=await api('guestState');if(j.open){code=j.room.code;setup(j.room);step(2);$('#txt').focus()}else{paint();say('지금은 축하·감사 메시지를 받지 않고 있어요.')}}catch(e){paint();say(e.message)}})()}
+else if(q&&/^\d{4}$/.test(q)){input.value=q;paint();verify()}else{input.focus();paint()}
 }
 </script>
 </body>

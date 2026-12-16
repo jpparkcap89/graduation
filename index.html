@@ -44,6 +44,7 @@ select.btn{max-width:220px}
   <nav class="nav3d" aria-label="메뉴">
   <select id="roomSel" class="btn" aria-label="반 선택" hidden></select>
   <button class="btn" id="bStu">🎓 학생 로그인</button>
+  <a class="btn" id="bGuest" href="write?g" style="text-decoration:none" hidden>💐 축하·감사 메시지</a>
   <span id="authOut"><button class="btn" id="bLogin">👩‍🏫 선생님 로그인</button></span>
   <span id="authIn" hidden><button class="btn" id="bAcct"></button></span>
   <button class="btn qbtn" id="bHelp" type="button" aria-label="사용법" title="사용법">?</button>
@@ -61,6 +62,14 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:20px;padding:0 c
 #theater{display:flex;align-items:center;justify-content:center;background:#000;border-radius:20px;overflow:hidden;box-shadow:0 18px 40px rgba(36,50,74,.22)}
 #theater:fullscreen{border-radius:0;width:100vw;height:100vh}
 #theater:fullscreen .stage{width:min(100vw,177.78vh)}
+/* 현장 QR: 오른쪽 위에 두고, 메시지는 그 자리를 피해서 놓입니다 */
+.liveqr{position:absolute;top:2.4cqw;right:2.4cqw;width:18cqw;z-index:3;padding:1.2cqw 1.2cqw 1cqw;border-radius:1.8cqw;background:rgba(255,255,255,.93);box-shadow:0 1cqw 3cqw rgba(0,0,0,.28);text-align:center;color:#24324a;font-family:"Pretendard Variable",Pretendard,sans-serif;animation:qrIn .6s cubic-bezier(.34,1.45,.64,1)}
+.liveqr[hidden]{display:none}
+@keyframes qrIn{from{opacity:0;transform:translateY(-1cqw) scale(.94)}}
+.liveqr b{display:block;font-size:1.15cqw;font-weight:800;margin-bottom:.7cqw;letter-spacing:-.02em}
+.liveqr .qrw{background:#fff;border-radius:.8cqw;padding:.5cqw}.liveqr .qrw img,.liveqr .qrw canvas{display:block;width:100%!important;height:auto!important}
+.liveqr span{display:block;margin-top:.6cqw;font-size:1cqw;color:#667085;line-height:1.35}.liveqr span em{font-style:normal;font-weight:850;font-size:1.9cqw;color:#3b63f6;letter-spacing:.12em}
+.stage.qr-on .card{padding-right:24cqw}
 #theater.idle{cursor:none}
 .stage{position:relative;width:100%;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;isolation:isolate}
 .bg,#fx,#msgs{position:absolute;inset:0}
@@ -86,6 +95,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:20px;padding:0 c
       <div class="bg" id="bg"></div>
       <canvas id="fx"></canvas>
       <div id="msgs"></div>
+      <div class="liveqr" id="liveqr" hidden><b>📱 축하·감사 메시지 남기기</b><div class="qrw" id="liveqrBox"></div><span id="liveqrT"></span></div>
     </div>
   </div>
   <div class="ctrl">
@@ -251,7 +261,8 @@ dialog.wide{width:min(94vw,460px)}
   </div>
 
   <div class="pane" id="p-set" hidden>
-    <label class="u433-row u433-sw-row">구간별로 나눠 상영 (친구 → 감사 → 학부모 → 선생님)<input class="u433-in" type="checkbox" role="switch" id="sections"><span class="u433-sw" aria-hidden="true"></span></label>
+    <label class="u433-row u433-sw-row" id="liveRow" hidden>현장 QR 함께 띄우기 (오른쪽 위 QR · 새 메시지 이어 상영)<input class="u433-in" type="checkbox" role="switch" id="liveQR"><span class="u433-sw" aria-hidden="true"></span></label>
+    <label class="u433-row u433-sw-row">구간별로 나눠 상영 (친구 → 선생님께 감사 → 축하 → 감사)<input class="u433-in" type="checkbox" role="switch" id="sections"><span class="u433-sw" aria-hidden="true"></span></label>
     <div class="f"><label for="per">한 화면에 띄울 문구</label>
       <select id="per"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div>
     <div class="f"><label for="dur">화면당 시간 <output id="durO"></output></label><input type="range" id="dur" min="4" max="20" step="1" value="9"></div>
@@ -285,9 +296,9 @@ dialog.wide{width:min(94vw,460px)}
 <div id="toast"><span id="toastT"></span><button id="toastB">되돌리기</button></div>
 <audio id="aud" loop></audio>
 <script src="config.js?v=20261216"></script>
-<script src="loader.js?v=2"></script>
+<script src="loader.js?v=3"></script>
 <script src="menu.js?v=1"></script>
-<script src="help.js?v=2"></script>
+<script src="help.js?v=3"></script>
 
 <style>
 /* ---------- scenes ---------- */
@@ -367,14 +378,14 @@ const SAMPLE=`매일 나누던 아침 인사가 참 반가웠어. - 지우
 다음에 만나면 꼭 먼저 인사할게.
 교실 창밖으로 보던 노을이 그리울 거야.`;
 
-const D={scene:['chalk'],mix:false,sections:true,text:SAMPLE,shuffle:false,per:4,dur:9,font:'auto',size:1,useOpen:true,openT:'졸업을 축하합니다',openS:'6학년 친구들에게 보내는 마음',useEnd:true,endT:'고마웠어, 그리고 늘 응원할게',vol:.6};
+const D={scene:['chalk'],mix:false,sections:true,liveQR:false,text:SAMPLE,shuffle:false,per:4,dur:9,font:'auto',size:1,useOpen:true,openT:'졸업을 축하합니다',openS:'6학년 친구들에게 보내는 마음',useEnd:true,endT:'고마웠어, 그리고 늘 응원할게',vol:.6};
 let S={...D};
 try{Object.assign(S,JSON.parse(localStorage.getItem('gradshow-v1')||'{}'))}catch(e){}
-const RKEYS=['sections','scene','mix','shuffle','per','dur','font','size','useOpen','openT','openS','useEnd','endT'];
-let room=null,msgList=[],rsT,allMode=false,adminTok='',allSel=new Set(),allRooms=[],showClass=false;
+const RKEYS=['liveQR','sections','scene','mix','shuffle','per','dur','font','size','useOpen','openT','openS','useEnd','endT'];
+let room=null,msgList=[],rsT,allMode=false,guestOnly=false,adminTok='',allSel=new Set(),allRooms=[],showClass=false;
 const save=()=>{try{localStorage.setItem('gradshow-v1',JSON.stringify(S))}catch(e){}
   if(room){clearTimeout(rsT);const r=room,st={};RKEYS.forEach(k=>st[k]=Array.isArray(S[k])?[...S[k]]:S[k]);
-    if(allMode){st.sel=[...allSel];st.showClass=showClass;pendSave=()=>api('adminSaveShow',{settings:st}).catch(()=>{})}
+    if(allMode){st.sel=[...allSel];st.showClass=showClass;const w=guestOnly?'guest':'all';pendSave=()=>api('adminSaveShow',{settings:st,which:w}).catch(()=>{})}
     else{r.settings=st;pendSave=()=>api('updateRoom',{code:r.code,settings:st}).catch(()=>{})}
     rsT=setTimeout(flushSave,1500)}};
 let pendSave=null;function flushSave(){clearTimeout(rsT);if(pendSave){const f=pendSave;pendSave=null;f()}}
@@ -435,7 +446,7 @@ const bind=(id,key,fmt,num)=>{const el=$('#'+id);
   el.addEventListener(el.type==='text'?'input':'change',()=>{S[key]=el.type==='checkbox'?el.checked:num?+el.value:el.value;upd();save();build();show(idx,true)});
   if(el.type==='range')el.addEventListener('input',()=>{S[key]=+el.value;upd()});
 };
-bind('sections','sections',x=>x);bind('per','per',x=>x,1);bind('dur','dur',x=>x+'초',1);bind('font','font',x=>x);bind('size','size',x=>Math.round(x*100)+'%',1);
+bind('sections','sections',x=>x);bind('liveQR','liveQR',x=>x);$('#liveQR').addEventListener('change',paintQR);bind('per','per',x=>x,1);bind('dur','dur',x=>x+'초',1);bind('font','font',x=>x);bind('size','size',x=>Math.round(x*100)+'%',1);
 bind('useOpen','useOpen',x=>x);bind('openT','openT',x=>x);bind('openS','openS',x=>x);bind('useEnd','useEnd',x=>x);bind('endT','endT',x=>x);
 const aud=$('#aud');
 $('#vol').value=S.vol;const vo=()=>{$('#volO').textContent=Math.round(S.vol*100)+'%';aud.volume=S.vol};vo();
@@ -445,8 +456,8 @@ $('#bgm').onchange=e=>{const f=e.target.files[0];if(f){aud.src=URL.createObjectU
 /* ---------- playlist ---------- */
 let list=[],idx=0,total=0;
 function build(){
-  const grpOf=m=>m.from==='parent'?'parent':m.from==='staff'?'staff':m.to==='teacher'?'thanks':'friends';
-  const byOf=m=>{if(!allMode||!showClass)return m.name||'';const r=allRooms.find(x=>x.code===(m.from==='parent'&&m.to&&m.to!=='all'?m.to:m.code));return[m.name,r&&r.kind==='class'?r.title:''].filter(Boolean).join(' · ')};
+  const grpOf=m=>m.from==='guest'?(m.to==='thanks'?'gthanks':'cheer'):m.to==='teacher'?'thanks':'friends';
+  const byOf=m=>{if(!allMode||!showClass)return m.name||'';const r=allRooms.find(x=>x.code===m.code);return[m.name,r&&r.kind==='class'?r.title:''].filter(Boolean).join(' · ')};
   let ms=(auth&&!room&&!allMode)?[]:room?msgList.filter(m=>m.status==='approved'&&(!allMode||allSel.has(m.code))).map(m=>({t:m.text,by:byOf(m),g:grpOf(m)})):lines().map(l=>{const k=l.lastIndexOf(' - ');return k>0?{t:l.slice(0,k).trim(),by:l.slice(k+3).trim(),g:'friends'}:{t:l,by:'',g:'friends'}});
   if(S.shuffle)ms=ms.map(m=>[Math.random(),m]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
   total=ms.length;list=[];
@@ -468,11 +479,13 @@ function build(){
   $('#stN').textContent=total+'개';$('#stS').textContent=list.length+'개';
   $('#stT').textContent=`약 ${Math.floor(sec/60)?Math.floor(sec/60)+'분 ':''}${Math.round(sec%60)}초`;
 }
-const GROUPS=[{id:'friends',t:'🎓 친구들아, 고마웠어',sub:'함께한 6년의 이야기',scene:''},{id:'thanks',t:'🍎 선생님, 감사합니다',sub:'제자들이 드리는 마음',scene:'letter'},{id:'parent',t:'💐 졸업을 축하합니다',sub:'학부모님의 축하 말씀',scene:'curtain'},{id:'staff',t:'👩‍🏫 선생님들의 응원',sub:'언제나 너희 편이야',scene:'stars'}];
+const GROUPS=[{id:'friends',t:'🎓 친구들아, 고마웠어',sub:'함께한 6년의 이야기',scene:''},{id:'thanks',t:'🍎 선생님, 감사합니다',sub:'제자들이 드리는 마음',scene:'letter'},{id:'cheer',t:'🎉 졸업을 축하합니다',sub:'졸업생에게 보내는 축하 메시지',scene:'curtain'},{id:'gthanks',t:'🙏 고맙습니다',sub:'마음을 담은 감사 메시지',scene:'stars'}];
 const dur=s=>s.type==='msg'?S.dur+Math.max(0,s.items.length-3)*.8:5;
 
 /* ---------- layout slots ---------- */
 const SLOTS={1:[[.5,.48]],2:[[.36,.34],[.64,.66]],3:[[.33,.24],[.66,.5],[.36,.77]],4:[[.3,.24],[.7,.36],[.32,.62],[.68,.78]],5:[[.28,.2],[.72,.26],[.5,.5],[.28,.76],[.72,.8]],6:[[.28,.2],[.72,.2],[.28,.5],[.72,.5],[.28,.8],[.72,.8]]};
+const SLOTS_QR={1:[[.4,.55]],2:[[.32,.3],[.55,.72]],3:[[.3,.22],[.34,.52],[.62,.8]],4:[[.28,.2],[.28,.5],[.68,.6],[.36,.82]],5:[[.26,.17],[.27,.45],[.7,.58],[.26,.74],[.68,.86]],6:[[.25,.15],[.26,.4],[.7,.56],[.25,.65],[.7,.8],[.3,.9]]};
+const qrOn=()=>allMode&&S.liveQR&&!!liveLink;let liveLink='';
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const bg=$('#bg'),msgs=$('#msgs');
@@ -488,7 +501,7 @@ function show(i,force){
     const t=s.type==='sec'?s.t:s.type==='open'?S.openT:S.endT,sub=s.type==='sec'?s.sub:s.type==='open'?S.openS:'';
     msgs.innerHTML=`<div class="card" style="font-size:${fs}em"><div class="t">${esc(t)}</div>${sub?`<div class="s">${esc(sub)}</div>`:''}</div>`;
   }else{
-    const n=s.items.length,slots=SLOTS[S.per][0]?SLOTS[Math.min(n,6)]:SLOTS[1];
+    const n=s.items.length,slots=(qrOn()?SLOTS_QR:SLOTS)[Math.min(n,6)];
     const base={1:4.6,2:3.8,3:3.2,4:2.9,5:2.6,6:2.5}[n]*fs;
     const maxw=n<=2?72:n===3?58:42;
     msgs.innerHTML=s.items.map((m,k)=>{
@@ -507,7 +520,7 @@ function show(i,force){
 let playing=false,t0=0,elapsed=0;
 const PLAY='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',PAUSE='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 function setPlay(p){playing=p;$('#bPlay').innerHTML=p?PAUSE:PLAY;t0=performance.now()-elapsed*1000;if(p){if(aud.src)aud.play().catch(()=>{})}else aud.pause()}
-function next(){if(idx<list.length-1){msgs.classList.add('out');setTimeout(()=>show(idx+1),700)}else setPlay(false)}
+function next(){if(idx<list.length-1){msgs.classList.add('out');setTimeout(()=>show(idx+1),700)}else if(qrOn()){msgs.classList.add('out');setTimeout(()=>{build();show(0)},700)}else setPlay(false)}
 function tick(now){
   if(playing){elapsed=(now-t0)/1000;if(elapsed>=dur(list[idx])&&!msgs.classList.contains('out'))next()}
   const before=list.slice(0,idx).reduce((a,s)=>a+dur(s),0),all=list.reduce((a,s)=>a+dur(s),0)||1;
@@ -606,7 +619,7 @@ $('#dlgF').addEventListener('submit',async e=>{
 });
 const v=id=>($('#'+id)||{}).value||'';
 function authUI(){
-  if(allMode){$('#authOut').hidden=$('#authIn').hidden=$('#roomSel').hidden=true;$('#roomText').hidden=$('#localText').hidden=true;$('#allText').hidden=false;return}
+  if(allMode){$('#liveRow').hidden=false;$('#authOut').hidden=$('#authIn').hidden=$('#roomSel').hidden=true;$('#roomText').hidden=$('#localText').hidden=true;$('#allText').hidden=false;return}
   $('#allText').hidden=true;
   $('#authOut').hidden=!!auth;$('#authIn').hidden=!auth;$('#roomSel').hidden=!auth;
   if(auth)$('#bAcct').textContent=auth.name+' 선생님';
@@ -677,12 +690,13 @@ async function refresh(first){
   paintList();
   if(first){build();show(0,true)}else{const n=total;build();if(total!==n)$('#stN').textContent=total+'개'}
 }
-clearInterval(polling);polling=setInterval(async()=>{if(room&&!allMode&&!document.fullscreenElement){api.quiet=true;try{await refresh()}finally{api.quiet=false}}},20000);
+clearInterval(polling);polling=setInterval(async()=>{if(room&&!allMode&&!document.fullscreenElement){api.quiet=true;try{await refresh()}finally{api.quiet=false}}
+  else if(allMode&&S.liveQR){api.quiet=true;try{await loadAll()}finally{api.quiet=false}}},20000);
 function paintList(){
   const c=s=>msgList.filter(m=>m.status===s).length;
   $('#nP').textContent=c('pending');$('#nA').textContent=c('approved');$('#nR').textContent=c('rejected');
   const L=msgList.filter(m=>m.status===filt);
-  $('#ml').innerHTML=L.length?L.map(m=>`<li data-id="${esc(m.id)}">${m.to==='teacher'?'<span class="bdg">🍎 선생님께</span>':m.from==='parent'?`<span class="bdg">💐 학부모${m.to&&m.to!=='all'?'':' · 전체'}</span>`:m.from==='staff'?'<span class="bdg">👩‍🏫 교직원</span>':''}<span class="tx">${esc(m.text)}</span>${m.name?`<span class="nm">— ${esc(m.name)}</span>`:''}<div class="ac">${filt!=='approved'?'<button class="ok" data-a="approved">상영</button>':''}${filt!=='rejected'?'<button class="no" data-a="rejected">제외</button>':''}${filt!=='pending'?'<button data-a="pending">대기로</button>':''}<button data-a="edit">고치기</button><button data-a="del">삭제</button></div></li>`).join(''):
+  $('#ml').innerHTML=L.length?L.map(m=>`<li data-id="${esc(m.id)}">${m.to==='teacher'?'<span class="bdg">🍎 선생님께</span>':''}<span class="tx">${esc(m.text)}</span>${m.name?`<span class="nm">— ${esc(m.name)}</span>`:''}<div class="ac">${filt!=='approved'?'<button class="ok" data-a="approved">상영</button>':''}${filt!=='rejected'?'<button class="no" data-a="rejected">제외</button>':''}${filt!=='pending'?'<button data-a="pending">대기로</button>':''}<button data-a="edit">고치기</button><button data-a="del">삭제</button></div></li>`).join(''):
   `<li class="empty">${{pending:'확인할 문구가 없어요. 학생들에게 학급 번호나 링크를 알려 주세요.',approved:'아직 상영할 문구가 없어요.',rejected:'제외한 문구가 없어요.'}[filt]}</li>`;
 }
 document.querySelectorAll('.filt button').forEach(b=>b.onclick=()=>{filt=b.dataset.f;document.querySelectorAll('.filt button').forEach(x=>x.setAttribute('aria-selected',x===b));paintList()});
@@ -712,14 +726,32 @@ $('#bRename').onclick=()=>modal('반 이름 바꾸기',`<label for="fT">반 이�
 $('#bDelRoom').onclick=()=>modal('반 삭제',`<p>“${esc(room.title||'')}” 반과 학생 문구 ${msgList.length}개를 모두 지워요. 되돌릴 수 없어요.</p>`,'삭제',async()=>{await api('deleteRoom',{code:room.code});await loadRooms('')});
 /* ----- 관리자 전체 상영 ----- */
 function paintAll(){
+  if(guestOnly)return;
   $('#al').innerHTML=allRooms.length?allRooms.map(r=>`<li><label class="u433-row"><input class="u433-in" type="checkbox" data-c="${esc(r.code)}"${allSel.has(r.code)?' checked':''}><span class="u433-cb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5.5 12.5 4 4 9-9.5"/></svg></span>${esc(r.title)} <span class="nm">${esc(r.teacher)} · ${r.count}개</span></label></li>`).join(''):'<li class="empty">아직 학급이 없어요.</li>';
   $('#aClass').checked=showClass;
 }
 async function loadAll(first){
   try{const j=await api('adminShow');allRooms=j.rooms;msgList=j.messages;
-    if(first){const st=j.settings||{};allSel=new Set(st.sel&&st.sel.length?st.sel.filter(c=>allRooms.some(r=>r.code===c)):allRooms.map(r=>r.code));if(!allSel.size)allSel=new Set(allRooms.map(r=>r.code));showClass=!!st.showClass;const x={};RKEYS.forEach(k=>{if(k in st)x[k]=st[k]});Object.assign(S,x);SYNC.forEach(f=>f());paintThumbs()}
-    paintAll();build();if(first)show(0,true)}
+    if(guestOnly){const g=(j.specials||{}).guest;allRooms=allRooms.filter(r=>r.code===g)}
+    if(first&&guestOnly){const st=j.guestSettings||{};allSel=new Set(allRooms.map(r=>r.code));showClass=false;const x={openT:'졸업을 축하합니다',openS:'졸업생에게 보내는 축하와 감사',endT:'함께해 주셔서 고맙습니다'};RKEYS.forEach(k=>{if(k in st)x[k]=st[k]});Object.assign(S,x);SYNC.forEach(f=>f());paintThumbs()}
+    else if(first){const st=j.settings||{};allSel=new Set(st.sel&&st.sel.length?st.sel.filter(c=>allRooms.some(r=>r.code===c)):allRooms.map(r=>r.code));if(!allSel.size)allSel=new Set(allRooms.map(r=>r.code));showClass=!!st.showClass;const x={};RKEYS.forEach(k=>{if(k in st)x[k]=st[k]});Object.assign(S,x);SYNC.forEach(f=>f());paintThumbs()}
+    const g=(j.specials||{}).guest,gr=j.rooms.find(r=>r.code===g);liveCode=g||'';liveOpen=!!(gr&&gr.open);
+    paintAll();build();if(first){show(0,true);if(S.liveQR)paintQR()}}
   catch(e){toast(e.message)}
+}
+/* 현장 QR: 축하·감사 메시지 링크로 가는 QR을 무대 오른쪽 위에 그립니다 */
+let qrLib2,liveCode='',liveOpen=false;
+async function paintQR(){
+  const box=$('#liveqr');const on=allMode&&S.liveQR;
+  liveLink=on&&liveCode?new URL('write?g',location.href).href:'';
+  box.hidden=!liveLink;$('#stage').classList.toggle('qr-on',!!liveLink);
+  if(liveLink){
+    if(!liveOpen)toast('축하·감사 메시지 링크가 닫혀 있어요. 관리자 화면에서 열어 주세요.');
+    $('#liveqrT').innerHTML=`${esc(liveLink.replace(/^https?:\/\//,'').replace(/\?g$/,''))}<br>번호 <em>${esc(liveCode)}</em>`;
+    try{if(!window.QRCode){qrLib2=qrLib2||new Promise((ok,no)=>{const x=document.createElement('script');x.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';x.onload=ok;x.onerror=no;document.head.appendChild(x)});await qrLib2}
+      $('#liveqrBox').innerHTML='';new QRCode($('#liveqrBox'),{text:liveLink,width:256,height:256})}catch(e){$('#liveqrBox').textContent='QR을 불러오지 못했어요.'}
+  }
+  build();show(idx,true);
 }
 function endAll(msg){allMode=false;room=null;msgList=[];try{localStorage.removeItem('gradshow-admin')}catch(e){}history.replaceState(null,'',location.pathname);authUI();build();show(0,true);toast(msg)}
 $('#al').onchange=e=>{const c=e.target.dataset.c;if(!c)return;e.target.checked?allSel.add(c):allSel.delete(c);save();build();show(0,true)};
@@ -728,8 +760,12 @@ $('#aNone').onclick=()=>{allSel=new Set();paintAll();save();build();show(0,true)
 $('#aRef').onclick=()=>loadAll();
 $('#aClass').onchange=e=>{showClass=e.target.checked;save();build();show(idx,true)};
 try{adminTok=sessionStorage.getItem('gradshow-admin')||localStorage.getItem('gradshow-admin')||''}catch(e){}
-if(location.hash==='#all'&&adminTok){allMode=true;room={code:'#all',title:'전체 학급'};authUI();loadAll(true);selTab(1)}
+if((location.hash==='#all'||location.hash==='#guest')&&adminTok){allMode=true;guestOnly=location.hash==='#guest';room={code:'#all',title:guestOnly?'축하·감사 메시지':'전체 학급'};authUI();
+  if(guestOnly){$('#allText').innerHTML='<p class="hint">🎉 <b>축하·감사 메시지 상영</b>이에요. 관리자 화면에서 <b>상영</b>으로 고른 축하·감사 메시지만 나와요. 장면과 상영 설정은 이 상영에만 따로 저장돼요.</p><div class="row"><button class="btn" id="aRef2" type="button">새로고침</button></div>';$('#aRef2').onclick=()=>loadAll()}
+  loadAll(true);selTab(1)}
 else{authUI();if(auth)loadRooms()}
+/* 관리자가 축하·감사 메시지 링크를 열어 두었을 때만 메뉴에 보여 줍니다 */
+if(URL_)fetch(URL_,{method:'POST',body:JSON.stringify({action:'guestState'})}).then(r=>r.json()).then(j=>{if(j.ok&&j.open)$('#bGuest').hidden=false}).catch(()=>{});
 
 /* ---------- start ---------- */
 paintThumbs();countTxt();build();show(0,true);setPlay(true);

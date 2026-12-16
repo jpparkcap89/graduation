@@ -39,7 +39,7 @@ input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px rgba(59,99
 .stat{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .stat span{background:rgba(255,255,255,.78);border:1px solid rgba(36,50,74,.07);border-radius:16px;padding:10px 16px;font-size:14px;color:var(--mute)}
 .stat b{display:block;font-size:28px;line-height:1.1;font-weight:850;color:var(--ink)}
-.show .btn.pri{font-size:17px;padding:16px 26px;text-decoration:none;text-align:center}
+.shows{display:grid;gap:10px}.show .shows .btn{font-size:16px;padding:14px 24px}
 .add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-bottom:10px}
 @media(max-width:600px){.add,.show{grid-template-columns:minmax(0,1fr)}}
 table{width:100%;border-collapse:collapse}
@@ -53,13 +53,14 @@ dialog::backdrop{background:rgba(36,50,74,.35);-webkit-backdrop-filter:blur(4px)
 dialog h2{font-size:20px;margin-bottom:10px}
 .dact{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#24324a;color:#fff;padding:12px 18px;border-radius:16px;box-shadow:var(--shadow);display:none}
-.spg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.spg{display:grid;gap:12px}
 .sp{background:rgba(255,255,255,.82);border:1px solid rgba(36,50,74,.07);border-radius:22px;padding:16px 18px;box-shadow:0 8px 24px rgba(50,68,110,.08)}
 .sp h3{margin:0;font-size:17px;font-weight:800}
 .sp .code{font-size:34px;font-weight:850;letter-spacing:.12em;color:var(--acc);line-height:1.2;margin:4px 0}
 .sp .lk{color:var(--mute);font-size:12px;overflow-wrap:anywhere;margin:0 0 8px}
 .sp .cnt{font-size:14px;color:var(--mute);margin:0 0 10px}.sp .cnt b{color:var(--ink)}
 .sp .row{display:flex;gap:6px;flex-wrap:wrap}.sp .btn{padding:6px 12px;min-height:38px;font-size:14px}
+.sw{display:flex;align-items:center;gap:10px;margin:10px 0 4px;cursor:pointer;min-height:44px}.sw input{position:absolute;opacity:0}.sw span{position:relative;width:54px;height:32px;border-radius:999px;background:#e8eefc;box-shadow:inset 0 0 0 1px rgba(36,50,74,.08);transition:background .3s;flex:none}.sw span::after{content:'';position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:13px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2),0 3px 8px -2px rgba(0,0,0,.25);transition:transform .55s cubic-bezier(.3,1.5,.5,1)}.sw input:checked+span{background:var(--acc)}.sw input:checked+span::after{transform:translateX(22px)}.sw input:focus-visible+span{outline:2px solid var(--acc);outline-offset:3px}.sw b{font-size:14px}
 #rv{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
 .rvh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.rvh h3{margin:0;font-size:18px}
 .filt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -106,18 +107,18 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
         <p class="mute" style="margin:0">모든 학급에서 선생님이 <strong>상영으로 고른 문구</strong>를 모아 한 화면에서 상영합니다.</p>
         <div class="stat"><span><b id="tot">0</b>상영 문구</span><span><b id="nRooms">0</b>학급</span><span><b id="nT">0</b>선생님</span></div>
       </div>
-      <a class="btn pri" href="./#all" style="text-decoration:none;text-align:center">▶ 전체 상영 열기</a>
+      <div class="shows"><a class="btn pri" href="./#all" style="text-decoration:none;text-align:center">▶ 전체 메시지 상영</a><a class="btn" href="./#guest" style="text-decoration:none;text-align:center">🎉 축하·감사 메시지 상영</a></div>
     </section>
 
     <section class="box" style="margin-bottom:22px">
-      <p class="eyebrow">FAMILY · TEACHERS</p>
-      <h2>💐 학부모·선생님 축하</h2>
-      <p class="mute" style="margin:-4px 0 14px">졸업식장이나 가정통신문에 아래 QR·번호를 안내하세요. 들어온 말씀은 <strong>관리자가 확인한 뒤</strong> 전체 상영에 '학부모'·'선생님' 구간으로 나와요.</p>
+      <p class="eyebrow">CONGRATS · THANKS</p>
+      <h2>💐 축하·감사 메시지</h2>
+      <p class="mute" style="margin:-4px 0 14px">학부모님, 다른 학년 선생님, 지역 분들이 <strong>로그인 없이</strong> 축하·감사 메시지를 남기는 입장 링크예요. <strong>링크를 열어 둘 때만</strong> 들어올 수 있고, 들어온 메시지는 관리자가 확인한 뒤 상영돼요.</p>
       <div class="spg" id="spg"></div>
       <div id="rv" hidden>
         <div class="rvh"><h3 id="rvT"></h3><button class="btn" type="button" id="rvX">닫기</button></div>
         <div class="filt" role="tablist"><button type="button" data-f="pending" aria-selected="true">확인 대기 <b id="nP">0</b></button><button type="button" data-f="approved" aria-selected="false">상영 <b id="nA">0</b></button><button type="button" data-f="rejected" aria-selected="false">제외 <b id="nR">0</b></button></div>
-        <div style="margin:10px 0"><button class="btn" type="button" id="rvAll">대기 말씀 모두 상영</button></div>
+        <div style="margin:10px 0"><button class="btn" type="button" id="rvAll">대기 메시지 모두 상영</button></div>
         <ul class="ml" id="ml"></ul>
       </div>
     </section>
@@ -143,9 +144,9 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
 <div id="toast"></div>
 
 <script src="config.js?v=20261216"></script>
-<script src="loader.js?v=2"></script>
+<script src="loader.js?v=3"></script>
 <script src="menu.js?v=1"></script>
-<script src="help.js?v=2"></script>
+<script src="help.js?v=3"></script>
 <script>
 {
 const $=s=>document.querySelector(s),URL_=(window.GAS_URL||'').trim();
@@ -177,17 +178,24 @@ $('#bOut').onclick=out;
 $('#bPw').onclick=()=>modal('관리자 비밀번호 바꾸기','<label for="f1" class="mute">새 비밀번호 (6자 이상)</label><input id="f1" type="password" minlength="6" required autocomplete="new-password">','바꾸기',async()=>{await api('adminChangePw',{newPw:$('#f1').value});toast('관리자 비밀번호를 바꿨어요.')});
 
 let list=[],sp={},allR=[],spRooms=[],rvCode='',rvMsgs=[],filt='pending';
-const SPK={parent:['💐 학부모 축하','부모님이 자녀 반 또는 졸업생 모두에게'],staff:['👩‍🏫 선생님 축하','교직원 선생님들의 응원']};
-const link=c=>new URL('write?c='+c,location.href).href;
+const glink=()=>new URL('write?g',location.href).href;
 function paintSp(){
-  $('#spg').innerHTML=['parent','staff'].filter(k=>sp[k]).map(k=>{const r=spRooms.find(x=>x.code===sp[k])||{};return `<div class="sp"><h3>${SPK[k][0]}</h3><p class="mute" style="margin:0">${SPK[k][1]}</p><div class="code">${esc(sp[k])}</div><p class="lk">${esc(link(sp[k]))}</p><p class="cnt">확인 대기 <b>${r.pending||0}</b> · 상영 <b>${r.count||0}</b></p><div class="row"><button class="btn pri" type="button" data-rv="${esc(sp[k])}" data-t="${SPK[k][0]}">말씀 확인</button><button class="btn" type="button" data-qr="${esc(sp[k])}" data-t="${SPK[k][0]}">QR 크게</button><button class="btn" type="button" data-cp="${esc(sp[k])}">링크 복사</button></div></div>`}).join('');
+  const c=sp.guest;if(!c){$('#spg').innerHTML='';return}
+  const r=spRooms.find(x=>x.code===c)||{};
+  $('#spg').innerHTML=`<div class="sp"><h3>💐 축하·감사 메시지 입장 링크</h3>
+  <label class="sw"><input type="checkbox" id="gOpen"${r.open?' checked':''}><span></span><b id="gOpenT">${r.open?'열려 있어요 · 누구나 들어올 수 있어요':'닫혀 있어요 · 아무도 들어올 수 없어요'}</b></label>
+  <div class="code">${esc(c)}</div><p class="lk">${esc(glink())}</p>
+  <p class="cnt">확인 대기 <b>${r.pending||0}</b> · 상영 <b>${r.count||0}</b></p>
+  <div class="row"><button class="btn pri" type="button" data-rv="${esc(c)}" data-t="💐 축하·감사 메시지">메시지 확인</button><button class="btn" type="button" data-qr="${esc(c)}" data-t="💐 축하·감사 메시지">QR 크게</button><button class="btn" type="button" data-cp="1">링크 복사</button></div></div>`;
+  $('#gOpen').onchange=async e=>{const on=e.target.checked;$('#gOpenT').textContent=on?'열려 있어요 · 누구나 들어올 수 있어요':'닫혀 있어요 · 아무도 들어올 수 없어요';
+    try{await api('updateRoom',{code:c,open:on});r.open=on;toast(on?'축하·감사 메시지 링크를 열었어요.':'링크를 닫았어요.')}catch(err){toast(err.message);e.target.checked=!on}};
 }
 $('#spg').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.rv){rvCode=b.dataset.rv;$('#rvT').textContent=b.dataset.t;$('#rv').hidden=false;filt='pending';setF();await loadRv();$('#rv').scrollIntoView({behavior:'smooth',block:'start'})}
-  if(b.dataset.cp){try{await navigator.clipboard.writeText(link(b.dataset.cp));toast('링크를 복사했어요.')}catch(err){toast('복사가 막혔어요. 링크를 직접 선택해 복사해 주세요.')}}
-  if(b.dataset.qr){const c=b.dataset.qr;modal(b.dataset.t,`<p class="mute" style="text-align:center;margin:0 0 10px">📱 카메라로 찍으면 바로 축하 말씀을 쓸 수 있어요</p><div id="qrBox"></div><p class="mute" style="text-align:center;margin:12px 0 0">또는 <b>${esc(link('').replace(/^https?:\/\//,'').replace(/\?c=$/,''))}</b> 에서</p><div class="bigc">${esc(c)}</div>`,'닫기',async()=>{});
-    try{if(!window.QRCode)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});new QRCode($('#qrBox'),{text:link(c),width:260,height:260})}catch(err){$('#qrBox').textContent='QR을 불러오지 못했어요.'}}
+  if(b.dataset.cp){try{await navigator.clipboard.writeText(glink());toast('링크를 복사했어요.')}catch(err){toast('복사가 막혔어요. 링크를 직접 선택해 복사해 주세요.')}}
+  if(b.dataset.qr){const c=b.dataset.qr;modal(b.dataset.t,`<p class="mute" style="text-align:center;margin:0 0 10px">📱 카메라로 찍으면 바로 축하·감사 메시지를 쓸 수 있어요</p><div id="qrBox"></div><p class="mute" style="text-align:center;margin:12px 0 0">또는 <b>${esc(glink().replace(/^https?:\/\//,'').replace(/\?g$/,''))}</b> 에서 번호</p><div class="bigc">${esc(c)}</div>`,'닫기',async()=>{});
+    try{if(!window.QRCode)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});new QRCode($('#qrBox'),{text:glink(),width:260,height:260})}catch(err){$('#qrBox').textContent='QR을 불러오지 못했어요.'}}
 };
 $('#rvX').onclick=()=>{$('#rv').hidden=true;rvCode=''};
 function setF(){document.querySelectorAll('#rv .filt button').forEach(x=>x.setAttribute('aria-selected',x.dataset.f===filt))}
@@ -196,14 +204,14 @@ async function loadRv(){try{rvMsgs=(await api('messages',{code:rvCode})).message
 function paintRv(){
   const c=s=>rvMsgs.filter(m=>m.status===s).length;$('#nP').textContent=c('pending');$('#nA').textContent=c('approved');$('#nR').textContent=c('rejected');
   const L=rvMsgs.filter(m=>m.status===filt);
-  $('#ml').innerHTML=L.length?L.map(m=>`<li data-id="${esc(m.id)}">${m.from==='parent'?`<span class="bdg">${m.to&&m.to!=='all'?esc(((allR.find(r=>r.code===m.to)||{}).title||'반'))+'에게':'졸업생 모두에게'}</span>`:''}<span class="tx">${esc(m.text)}</span>${m.name?`<span class="nm">— ${esc(m.name)}</span>`:''}<div class="ac">${filt!=='approved'?'<button class="btn" data-a="approved">상영</button>':''}${filt!=='rejected'?'<button class="btn" data-a="rejected">제외</button>':''}${filt!=='pending'?'<button class="btn" data-a="pending">대기로</button>':''}<button class="btn" data-a="del">삭제</button></div></li>`).join(''):'<li class="empty">이곳에 해당하는 말씀이 없어요.</li>';
+  $('#ml').innerHTML=L.length?L.map(m=>`<li data-id="${esc(m.id)}">${m.from==='guest'?`<span class="bdg">${m.to==='thanks'?'🙏 감사':'🎉 축하'}</span>`:''}<span class="tx">${esc(m.text)}</span>${m.name?`<span class="nm">— ${esc(m.name)}</span>`:''}<div class="ac">${filt!=='approved'?'<button class="btn" data-a="approved">상영</button>':''}${filt!=='rejected'?'<button class="btn" data-a="rejected">제외</button>':''}${filt!=='pending'?'<button class="btn" data-a="pending">대기로</button>':''}<button class="btn" data-a="del">삭제</button></div></li>`).join(''):'<li class="empty">이곳에 해당하는 메시지가 없어요.</li>';
 }
 async function quietLoad(){api.quiet=true;try{await load()}finally{api.quiet=false}}
 async function setSt(ids,st){rvMsgs.forEach(m=>{if(ids.includes(m.id))m.status=st});paintRv();try{await api('setStatus',{code:rvCode,ids,status:st});quietLoad()}catch(e){toast(e.message);loadRv()}}
 $('#ml').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id;
-  if(b.dataset.a==='del')modal('말씀 삭제','<p class="mute">지우면 되돌릴 수 없어요.</p>','삭제',async()=>{await api('deleteMessages',{code:rvCode,ids:[id]});rvMsgs=rvMsgs.filter(m=>m.id!==id);paintRv();quietLoad()});
+  if(b.dataset.a==='del')modal('메시지 삭제','<p class="mute">지우면 되돌릴 수 없어요.</p>','삭제',async()=>{await api('deleteMessages',{code:rvCode,ids:[id]});rvMsgs=rvMsgs.filter(m=>m.id!==id);paintRv();quietLoad()});
   else setSt([id],b.dataset.a)};
-$('#rvAll').onclick=()=>{const ids=rvMsgs.filter(m=>m.status==='pending').map(m=>m.id);if(ids.length)setSt(ids,'approved');else toast('확인 대기 말씀이 없어요.')};
+$('#rvAll').onclick=()=>{const ids=rvMsgs.filter(m=>m.status==='pending').map(m=>m.id);if(ids.length)setSt(ids,'approved');else toast('확인 대기 메시지가 없어요.')};
 async function load(){
   try{
     const [a,b]=await Promise.all([api('adminList'),api('adminShow')]);

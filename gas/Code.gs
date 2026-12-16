@@ -118,23 +118,19 @@ function myRoom(req) {
   if (!r || r.owner !== id) throw new Error('이 반에 대한 권한이 없습니다.');
   return r;
 }
-// 학교 전체 '학부모 축하'·'선생님 축하' 공간 (관리자 소유, 없으면 만듭니다)
-function specials(create) {
-  const p = PropertiesService.getScriptProperties(), rs = rows('rooms'), out = {};
-  [['parent', 'PARENT_CODE', '학부모 축하'], ['staff', 'STAFF_CODE', '선생님 축하']].forEach(function (x) {
-    let c = p.getProperty(x[1]);
-    if (!(c && rs.some(r => r.code === c)) && create) {
-      c = newCode();
-      append('rooms', { code: c, title: x[2], owner: '#admin', open: true, settings: '{}', created: new Date() });
-      rs.push({ code: c }); p.setProperty(x[1], c);
-    }
-    out[x[0]] = c || '';
-  });
-  return out;
+// '축하·감사 메시지' 공간 (학부모·다른 선생님·지역 분들): 관리자 소유, 처음엔 닫혀 있고 관리자가 링크를 엽니다
+function guestCode(create) {
+  const p = PropertiesService.getScriptProperties();
+  let c = p.getProperty('GUEST_CODE');
+  if (!(c && rows('rooms').some(r => r.code === c)) && create) {
+    c = newCode();
+    append('rooms', { code: c, title: '축하·감사 메시지', owner: '#admin', open: false, settings: '{}', created: new Date() });
+    p.setProperty('GUEST_CODE', c);
+  }
+  return c || '';
 }
 function kindOf(code) {
-  const p = PropertiesService.getScriptProperties();
-  return code === p.getProperty('PARENT_CODE') ? 'parent' : code === p.getProperty('STAFF_CODE') ? 'staff' : 'class';
+  return code && code === PropertiesService.getScriptProperties().getProperty('GUEST_CODE') ? 'guest' : 'class';
 }
 function newCode() {
   const used = new Set(rows('rooms').map(r => r.code));
@@ -147,7 +143,7 @@ function roomOut(r) {
   let s = {}; try { s = JSON.parse(r.settings || '{}'); } catch (e) {}
   return { code: r.code, title: r.title, open: r.open === true || r.open === 'TRUE', settings: s, kind: kindOf(r.code) };
 }
-function msgOut(m) { return { id: m.id, code: m.code, text: m.text, name: m.name, status: m.status, created: m.created, from: m.from || 'student', to: m.to || (m.from && m.from !== 'student' ? 'all' : 'friends') }; }
+function msgOut(m) { return { id: m.id, code: m.code, text: m.text, name: m.name, status: m.status, created: m.created, from: m.from || 'student', to: m.to || (m.from === 'guest' ? 'cheer' : 'friends') }; }
 
 /* ---------- API ---------- */
 const API = {
@@ -202,8 +198,13 @@ const API = {
     const r = rows('rooms').find(x => x.code === String(req.code || '').replace(/\D/g, ''));
     if (!r) throw new Error('학급 번호를 찾을 수 없어요. 선생님께 다시 확인해 주세요.');
     const o = roomOut(r), room = { code: o.code, title: o.title, open: o.open, kind: o.kind };
-    if (o.kind === 'parent') room.classes = rows('rooms').filter(x => x.owner !== '#admin').map(x => ({ code: x.code, title: x.title }));
     return { room: room };
+  },
+  // 축하·감사 메시지 입장 링크(write?g): 관리자가 열어 둔 경우에만 들어갈 수 있어요
+  guestState() {
+    const c = guestCode(false), r = c && rows('rooms').find(x => x.code === c);
+    if (!r || !roomOut(r).open) return { open: false };
+    return { open: true, room: { code: c, title: r.title, open: true, kind: 'guest' } };
   },
   submit(req) {
     const code = String(req.code || '').replace(/\D/g, '');
@@ -211,14 +212,13 @@ const API = {
     if (text.length < 2) throw new Error('문구를 두 글자 이상 적어 주세요.');
     const r = rows('rooms').find(x => x.code === code);
     if (!r) throw new Error('반 코드를 찾을 수 없어요.');
-    if (!roomOut(r).open) throw new Error('지금은 문구를 받지 않고 있어요.');
+    if (!roomOut(r).open) throw new Error(kindOf(code) === 'guest' ? '지금은 축하·감사 메시지를 받지 않고 있어요.' : '지금은 문구를 받지 않고 있어요.');
     const cache = CacheService.getScriptCache(), k = 'rate_' + code, n = Number(cache.get(k) || 0);
     if (n > 60) throw new Error('잠시 뒤에 다시 보내 주세요.');
     cache.put(k, String(n + 1), 60);
     const kind = kindOf(code);
     let from = 'student', to = req.to === 'teacher' ? 'teacher' : 'friends';
-    if (kind === 'parent') { from = 'parent'; const t = String(req.to || '').replace(/\D/g, ''); to = rows('rooms').some(x => x.code === t && x.owner !== '#admin') ? t : 'all'; }
-    if (kind === 'staff') { from = 'staff'; to = 'all'; }
+    if (kind === 'guest') { from = 'guest'; to = req.to === 'thanks' ? 'thanks' : 'cheer'; }
     withLock(() => append('messages', { id: 'm' + Utilities.getUuid().slice(0, 8), code, text, name, status: 'pending', created: new Date(), from: from, to: to }));
   },
 
@@ -327,16 +327,16 @@ const API = {
   adminShow(req) {
     admin(req);
     const ts = {}; rows('teachers').forEach(t => ts[t.id] = t.name);
-    const sp = withLock(() => specials(true));
+    const sp = { guest: withLock(() => guestCode(true)) };
     const all = rows('messages'), ms = all.filter(m => m.status === 'approved');
-    const rooms = rows('rooms').map(r => ({ code: r.code, title: r.title, teacher: r.owner === '#admin' ? '관리자 확인' : (ts[r.owner] || ''), kind: kindOf(r.code), count: ms.filter(m => m.code === r.code).length, pending: all.filter(m => m.code === r.code && m.status === 'pending').length }));
-    let settings = {};
-    try { settings = JSON.parse(PropertiesService.getScriptProperties().getProperty('SHOW_SETTINGS') || '{}'); } catch (e) {}
-    return { rooms, settings, specials: sp, messages: ms.map(msgOut) };
+    const rooms = rows('rooms').map(r => ({ code: r.code, title: r.title, teacher: r.owner === '#admin' ? '관리자 확인' : (ts[r.owner] || ''), kind: kindOf(r.code), open: roomOut(r).open, count: ms.filter(m => m.code === r.code).length, pending: all.filter(m => m.code === r.code && m.status === 'pending').length }));
+    const pp = PropertiesService.getScriptProperties(), js = k => { try { return JSON.parse(pp.getProperty(k) || '{}'); } catch (e) { return {}; } };
+    return { rooms, settings: js('SHOW_SETTINGS'), guestSettings: js('SHOW_SETTINGS_GUEST'), specials: sp, messages: ms.map(msgOut) };
   },
   adminSaveShow(req) {
     admin(req);
-    PropertiesService.getScriptProperties().setProperty('SHOW_SETTINGS', JSON.stringify(req.settings || {}).slice(0, 8000));
+    // 전체 메시지 상영과 축하·감사 메시지 상영은 설정을 따로 저장합니다
+    PropertiesService.getScriptProperties().setProperty(req.which === 'guest' ? 'SHOW_SETTINGS_GUEST' : 'SHOW_SETTINGS', JSON.stringify(req.settings || {}).slice(0, 8000));
   },
   adminChangePw(req) {
     admin(req);
