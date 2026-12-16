@@ -193,6 +193,11 @@ const API = {
     withLock(() => removeRooms([r.code]));
   },
 
+  // 모든 화면이 읽는 공개 설정: 관리자가 지운(숨긴) 배경 목록
+  config() {
+    let h = []; try { h = JSON.parse(PropertiesService.getScriptProperties().getProperty('HIDDEN_SCENES') || '[]'); } catch (e) {}
+    return { hiddenScenes: h };
+  },
   // 학생용 (로그인 없음)
   roomInfo(req) {
     const r = rows('rooms').find(x => x.code === String(req.code || '').replace(/\D/g, ''));
@@ -337,6 +342,13 @@ const API = {
     admin(req);
     // 전체 메시지 상영과 축하·감사 메시지 상영은 설정을 따로 저장합니다
     PropertiesService.getScriptProperties().setProperty(req.which === 'guest' ? 'SHOW_SETTINGS_GUEST' : 'SHOW_SETTINGS', JSON.stringify(req.settings || {}).slice(0, 8000));
+  },
+  // 배경 관리: 숨길(지울) 배경 id 목록을 저장합니다
+  adminSetScenes(req) {
+    admin(req);
+    const h = (req.hidden || []).map(x => String(x).replace(/[^a-z0-9]/gi, '').slice(0, 20)).filter(Boolean).slice(0, 100);
+    PropertiesService.getScriptProperties().setProperty('HIDDEN_SCENES', JSON.stringify(h));
+    return { hiddenScenes: h };
   },
   adminChangePw(req) {
     admin(req);

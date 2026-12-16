@@ -74,6 +74,14 @@ dialog h2{font-size:20px;margin-bottom:10px}
 .bdg{display:inline-block;font-size:12px;font-weight:700;color:#3b63f6;background:#eef2ff;border-radius:999px;padding:1px 9px;margin-bottom:3px}
 #qrBox{display:grid;place-items:center;background:#fff;padding:14px;border-radius:16px}
 .bigc{text-align:center;font-size:48px;font-weight:850;letter-spacing:.14em;color:var(--acc);margin:8px 0 0}
+.bgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.bgi{background:rgba(255,255,255,.82);border:1px solid rgba(36,50,74,.07);border-radius:18px;padding:8px;text-align:center;transition:opacity .3s,transform .2s}
+.bgi:hover{transform:translateY(-2px)}
+.bgi img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px}
+.bgi b{display:block;font-size:14px;margin:6px 0}
+.bgi .btn{padding:5px 12px;min-height:36px;font-size:13px}
+.bgi.off{opacity:.55}.bgi.off img{filter:grayscale(1)}
+.bgi.off b::after{content:" · 삭제됨";color:#e5486b;font-weight:600}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
 @media(max-width:600px){table{font-size:14px}.hide-s{display:none}}
 </style>
@@ -121,6 +129,13 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
         <div style="margin:10px 0"><button class="btn" type="button" id="rvAll">대기 메시지 모두 상영</button></div>
         <ul class="ml" id="ml"></ul>
       </div>
+    </section>
+
+    <section class="box" style="margin-bottom:22px">
+      <p class="eyebrow">BACKGROUNDS</p>
+      <h2>🖼️ 배경 관리</h2>
+      <p class="mute" style="margin:-4px 0 14px">지운 배경은 모든 선생님의 장면 목록과 상영에서 빠져요. 실수로 지웠다면 <strong>되살리기</strong>를 누르면 돼요.</p>
+      <div class="bgg" id="bgg"></div>
     </section>
 
     <section class="box">
@@ -177,8 +192,19 @@ $('#login').onsubmit=async e=>{e.preventDefault();$('#lE').textContent='';
 $('#bOut').onclick=out;
 $('#bPw').onclick=()=>modal('관리자 비밀번호 바꾸기','<label for="f1" class="mute">새 비밀번호 (6자 이상)</label><input id="f1" type="password" minlength="6" required autocomplete="new-password">','바꾸기',async()=>{await api('adminChangePw',{newPw:$('#f1').value});toast('관리자 비밀번호를 바꿨어요.')});
 
+const SCN=[["chalk", "칠판"], ["sunset", "노을 진 교실"], ["fire", "불꽃놀이"], ["balloon", "풍선"], ["stars", "별 헤는 밤"], ["plane", "종이비행기"], ["rolling", "롤링페이퍼"], ["curtain", "커튼콜"], ["letter", "편지"], ["snow", "눈 오는 운동장"], ["bubbles", "비눗방울 언덕"], ["cherry", "벚꽃 교정"], ["pinkcap", "분홍 졸업모"], ["yulpo1", "율포초 노을"], ["yulpo2", "율포초 벚꽃"], ["balloons2", "풍선 꽃밭"]];
+let hidden=new Set();
 let list=[],sp={},allR=[],spRooms=[],rvCode='',rvMsgs=[],filt='pending';
 const glink=()=>new URL('write?g',location.href).href;
+/* 배경 관리 */
+function paintBg(){
+  $('#bgg').innerHTML=SCN.map(([id,n])=>`<div class="bgi${hidden.has(id)?' off':''}"><img src="img/th/${id}.webp" alt="" loading="lazy"><b>${esc(n)}</b><button class="btn" type="button" data-bg="${id}">${hidden.has(id)?'되살리기':'🗑 삭제'}</button></div>`).join('');
+}
+$('#bgg').onclick=async e=>{const b=e.target.closest('[data-bg]');if(!b)return;const id=b.dataset.bg,n=(SCN.find(x=>x[0]===id)||[])[1];
+  const nx=new Set(hidden);nx.has(id)?nx.delete(id):nx.add(id);
+  if(nx.size>=SCN.length){toast('배경은 하나 이상 남겨 두어야 해요.');return}
+  const go=async()=>{const j=await api('adminSetScenes',{hidden:[...nx]});hidden=new Set(j.hiddenScenes);paintBg();toast(hidden.has(id)?`'${n}' 배경을 지웠어요.`:`'${n}' 배경을 되살렸어요.`)};
+  if(nx.has(id))modal('배경 삭제',`<p class="mute">'${esc(n)}' 배경을 모든 선생님 목록과 상영에서 뺄까요? 나중에 되살릴 수 있어요.</p>`,'삭제',go);else{try{await go()}catch(err){toast(err.message)}}};
 function paintSp(){
   const c=sp.guest;if(!c){$('#spg').innerHTML='';return}
   const r=spRooms.find(x=>x.code===c)||{};
@@ -216,6 +242,7 @@ async function load(){
   try{
     const [a,b]=await Promise.all([api('adminList'),api('adminShow')]);
     list=a.teachers;$('#nT').textContent=list.length;$('#tot').textContent=b.messages.length;$('#nRooms').textContent=b.rooms.filter(r=>r.kind==='class').length;paint();
+    try{hidden=new Set((await api('config')).hiddenScenes||[])}catch(e){}paintBg();
     sp=b.specials||{};allR=b.rooms;spRooms=b.rooms.filter(r=>r.kind!=='class');paintSp();
   }catch(e){toast(e.message)}
 }
