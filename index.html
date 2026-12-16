@@ -304,9 +304,8 @@ dialog.wide{width:min(94vw,460px)}
 <style>
 /* ---------- scenes ---------- */
 .bg::before,.bg::after{content:"";position:absolute;inset:0}
-.s-chalk{background:radial-gradient(ellipse 50% 70% at 8% 18%,rgba(255,214,150,.38),transparent 70%),radial-gradient(ellipse 60% 50% at 75% 85%,rgba(0,0,0,.28),transparent 70%),radial-gradient(ellipse 40% 30% at 60% 30%,rgba(255,255,255,.05),transparent 70%),#2d4a3b;box-shadow:inset 0 0 0 1.3cqw #7b5233,inset 0 0 0 1.6cqw #5a3a21,inset 0 0 9cqw rgba(0,0,0,.5)}
-.s-chalk::after{inset:auto 1.3cqw 1.3cqw;height:2.2cqw;background:linear-gradient(90deg,transparent 4%,#f4f1ea 4% 7%,transparent 7% 9%,#f6b8c8 9% 12%,transparent 12% 14%,#f8e7a0 14% 16%,transparent 16% 80%,#e9e6dc 80% 88%,transparent 88%) 0 0/100% 40% no-repeat,linear-gradient(#8a5e3b,#5e3d23);background-position:0 0,0 0}
-.s-chalk::before{left:6%;top:auto;bottom:3.4cqw;width:10cqw;height:3cqw;right:auto;background:linear-gradient(90deg,#c09366 0 45%,#5b3a22 45% 55%,#c09366 55%);border-radius:.6cqw .6cqw .2cqw .2cqw;box-shadow:0 .5cqw 0 #3a3a3a}
+.s-chalk{background:#2d4a3b url(img/bg-chalk.webp?v=2) center/cover no-repeat}.th .s-chalk{background-image:url(img/bg-chalk-s.webp?v=2)}
+.s-chalk2{background:#3d5f50 url(img/bg-chalk2.webp) center/cover no-repeat}.th .s-chalk2{background-image:url(img/bg-chalk2-s.webp)}
 .s-bubbles{background:#f4efe6 url(img/bg-bubbles.webp?v=2) center/cover no-repeat}
 .th .s-bubbles{background-image:url(img/bg-bubbles-s.webp?v=2)}
 .s-cherry{background:#eaf2fb url(img/bg-cherry.webp?v=2) center/cover no-repeat}.th .s-cherry{background-image:url(img/bg-cherry-s.webp?v=2)}
@@ -361,7 +360,8 @@ dialog.wide{width:min(94vw,460px)}
 {
 const $=s=>document.querySelector(s);
 const SCENES=[
- {id:'chalk',name:'칠판',ink:'#f5f2e8',font:'Nanum Pen Script',fx:'dust',ul:1,sh:'0 0 .4cqw rgba(255,255,255,.25)'},
+ {id:'chalk',name:'칠판',ink:'#f5f2e8',font:'Nanum Pen Script',fx:'dust',ul:1,sh:'0 0 .4cqw rgba(255,255,255,.3)',area:[.1,.84,.2,.8]},
+ {id:'chalk2',name:'벚꽃 칠판',ink:'#f7f3ea',font:'Nanum Pen Script',fx:'dust',ul:1,sh:'0 0 .4cqw rgba(255,255,255,.3)',area:[.21,.84,.19,.86]},
  {id:'bubbles',name:'비눗방울 언덕',ink:'#2b3f66',font:'Gamja Flower',fx:'bubble',sh:'0 0 .5cqw #fff,0 0 1.4cqw rgba(255,255,255,.9)',area:[.06,.56]},
  {id:'cherry',name:'벚꽃 교정',ink:'#4a3560',font:'Gaegu',fx:'petal',sh:'0 0 .5cqw #fff,0 0 1.4cqw rgba(255,255,255,.9)',area:[.12,.55,.17,.85]},
  {id:'pinkcap',name:'분홍 졸업모',ink:'#6e3550',font:'Nanum Pen Script',fx:'spark',sh:'0 0 .6cqw rgba(255,255,255,.85)',area:[.05,.76,.18,.82]},
@@ -527,7 +527,7 @@ const bg=$('#bg'),msgs=$('#msgs');
 let curScene='';
 let riseMs=[],riseI=0,riseLast=0,emoLast=0,riseScene='';
 const EMO={friends:['🎓','🌸','😊','💙','✨','🤝','🌈'],thanks:['🍎','💐','🙏','💌','🌷'],cheer:['🎉','👏','🌟','💐','🥳'],gthanks:['🙏','💖','🌷','💌']};
-const DARK=['chalk'];
+const DARK=['chalk','chalk2'];
 let riseBlk={};
 function riseScene_(i){const pool=S.scene;if(!S.mix||pool.length<2)return pool[0];const k=Math.floor(i/Math.max(4,S.per*2));
   if(!(k in riseBlk)){const prev=riseBlk[k-1];let c;do c=pool[Math.random()*pool.length|0];while(c===prev);riseBlk[k]=c}return riseBlk[k]}
