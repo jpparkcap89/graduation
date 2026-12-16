@@ -331,8 +331,18 @@ dialog.wide{width:min(94vw,460px)}
 .s-pinkcap{background:#fbe6e4 url(img/bg-pinkcap.webp) center/cover no-repeat}.th .s-pinkcap{background-image:url(img/bg-pinkcap-s.webp)}
 .s-yulpo1{background:#f6d9c8 url(img/bg-yulpo-sunset.webp) center/cover no-repeat}.th .s-yulpo1{background-image:url(img/bg-yulpo-sunset-s.webp)}
 .s-yulpo2{background:#e3eefa url(img/bg-yulpo-spring.webp) center/cover no-repeat}.th .s-yulpo2{background-image:url(img/bg-yulpo-spring-s.webp)}
+.s-yulpo3{background:#e3eefa url(img/bg-yulpo3.webp) center/cover no-repeat}.th .s-yulpo3{background-image:url(img/bg-yulpo3-s.webp)}
+.s-yulpo4{background:#e3eefa url(img/bg-yulpo4.webp) center/cover no-repeat}.th .s-yulpo4{background-image:url(img/bg-yulpo4-s.webp)}
+.s-yulpo5{background:#e3eefa url(img/bg-yulpo5.webp) center/cover no-repeat}.th .s-yulpo5{background-image:url(img/bg-yulpo5-s.webp)}
+.s-yulpo6{background:#e3eefa url(img/bg-yulpo6.webp) center/cover no-repeat}.th .s-yulpo6{background-image:url(img/bg-yulpo6-s.webp)}
+.s-yulpo7{background:#e3eefa url(img/bg-yulpo7.webp) center/cover no-repeat}.th .s-yulpo7{background-image:url(img/bg-yulpo7-s.webp)}
 .s-balloons2{background:#e6f1fb url(img/bg-balloons.webp) center/cover no-repeat}.th .s-yulpo1{background:#f6d9c8 url(img/bg-yulpo-sunset.webp) center/cover no-repeat}.th .s-yulpo1{background-image:url(img/bg-yulpo-sunset-s.webp)}
 .s-yulpo2{background:#e3eefa url(img/bg-yulpo-spring.webp) center/cover no-repeat}.th .s-yulpo2{background-image:url(img/bg-yulpo-spring-s.webp)}
+.s-yulpo3{background:#e3eefa url(img/bg-yulpo3.webp) center/cover no-repeat}.th .s-yulpo3{background-image:url(img/bg-yulpo3-s.webp)}
+.s-yulpo4{background:#e3eefa url(img/bg-yulpo4.webp) center/cover no-repeat}.th .s-yulpo4{background-image:url(img/bg-yulpo4-s.webp)}
+.s-yulpo5{background:#e3eefa url(img/bg-yulpo5.webp) center/cover no-repeat}.th .s-yulpo5{background-image:url(img/bg-yulpo5-s.webp)}
+.s-yulpo6{background:#e3eefa url(img/bg-yulpo6.webp) center/cover no-repeat}.th .s-yulpo6{background-image:url(img/bg-yulpo6-s.webp)}
+.s-yulpo7{background:#e3eefa url(img/bg-yulpo7.webp) center/cover no-repeat}.th .s-yulpo7{background-image:url(img/bg-yulpo7-s.webp)}
 .s-balloons2{background-image:url(img/bg-balloons-s.webp)}
 .s-snow{background:linear-gradient(#93a9c2,#d4dee9 62%,#f4f7fa)}
 .s-snow::after{top:auto;height:24%;background:linear-gradient(transparent 0 30%,#fff 30%);clip-path:polygon(0 40%,25% 20%,50% 38%,75% 16%,100% 34%,100% 100%,0 100%)}
@@ -387,6 +397,11 @@ const SCENES=[
  {id:'pinkcap',name:'분홍 졸업모',ink:'#6e3550',font:'Nanum Pen Script',fx:'spark',sh:'0 0 .6cqw rgba(255,255,255,.85)',area:[.05,.76,.18,.82]},
  {id:'yulpo1',name:'율포초 노을',ink:'#3b2a55',font:'Gaegu',fx:'petal',sh:'0 0 .5cqw #fff,0 0 1.4cqw rgba(255,255,255,.95)',area:[.05,.48,.1,.9]},
  {id:'yulpo2',name:'율포초 벚꽃',ink:'#2b3f66',font:'Gamja Flower',fx:'petal',sh:'0 0 .5cqw #fff,0 0 1.4cqw rgba(255,255,255,.95)',area:[.05,.5,.12,.78]},
+ {id:'yulpo3',name:'율포초 벚꽃길',ink:'#2b3f66',font:'Gamja Flower',fx:'petal',sh:'0 0 .5cqw #fff,0 0 1.4cqw rgba(255,255,255,.95)',area:[.04,.33,.27,.76]},
+ {id:'yulpo4',name:'율포초 봄 운동장',ink:'#24406b',font:'Gaegu',fx:'petal',sh:'0 0 .5cqw #fff,0 0 1.4cqw rgba(255,255,255,.95)',area:[.04,.4,.24,.94]},
+ {id:'yulpo5',name:'율포초 눈 오는 날',ink:'#26384f',font:'Hi Melody',fx:'snow',sh:'0 0 .5cqw #fff,0 0 1.4cqw rgba(255,255,255,.95)',area:[.03,.3,.06,.94]},
+ {id:'yulpo6',name:'율포초 분홍 노을',ink:'#4a2a55',font:'Gaegu',fx:'petal',sh:'0 0 .5cqw #fff,0 0 1.4cqw rgba(255,255,255,.95)',area:[.04,.45,.16,.86]},
+ {id:'yulpo7',name:'율포초 수채화',ink:'#2b3f66',font:'Gamja Flower',fx:'petal',sh:'0 0 .5cqw #fff,0 0 1.4cqw rgba(255,255,255,.95)',area:[.04,.37,.24,.74]},
  {id:'balloons2',name:'풍선 꽃밭',ink:'#1f3a63',font:'Gamja Flower',fx:'petal',sh:'0 0 .5cqw #fff,0 0 1.4cqw rgba(255,255,255,.9)',area:[.08,.7,.18,.82]}
 ];
 const MULTI=['#d6456a','#3b6fd1','#2f9b6b','#c8742a','#7b4fc9','#d2457f'];
@@ -441,17 +456,31 @@ document.addEventListener('pointerdown',e=>{const r=e.target.closest('.u433-sw-r
 /* ---------- scene picker ---------- */
 const thumbs=$('#thumbs');
 /* 관리자가 지운(숨긴) 배경은 목록과 상영에서 빠집니다 */
-let HIDDEN=new Set();
+let HIDDEN=new Set(),cfgLoaded=!(window.GAS_URL||'').trim();
+/* 관리자가 올린 배경: 목록엔 작은 미리보기, 상영할 때 원본을 불러옵니다 */
+const PRESET={top:[.04,.42,.1,.9],center:[.15,.85,.12,.88],full:null},bgCss=document.createElement('style'),bgRule={},bgFull={};
+document.head.appendChild(bgCss);
+function paintBgCss(){bgCss.textContent=Object.entries(bgRule).map(([id,u])=>`.s-${id}{background:#dfe6f2 url("${u}") center/cover no-repeat}`).join('\n')}
+function addCustom(list){
+  list.forEach(c=>{if(!/^u[a-z0-9]+$/i.test(c.id)||SCENES.some(x=>x.id===c.id))return;const lt=c.ink==='light';
+    SCENES.push({id:c.id,name:c.name,ink:lt?'#ffffff':'#24324a',font:'Gamja Flower',fx:'petal',sh:lt?'0 .2cqw 1cqw rgba(0,0,0,.6)':'0 0 .5cqw #fff,0 0 1.4cqw rgba(255,255,255,.95)',area:PRESET[c.preset]||PRESET.top,custom:true});
+    bgRule[c.id]=c.thumb});
+  paintBgCss();
+}
+async function ensureBg(id){
+  const sc=SCENES.find(x=>x.id===id);if(!sc||!sc.custom||bgFull[id])return;bgFull[id]=1;
+  try{const j=await fetch(URL_,{method:'POST',body:JSON.stringify({action:'bgImage',id})}).then(r=>r.json());if(j.ok&&j.data){bgRule[id]=j.data;paintBgCss()}else bgFull[id]=0}catch(e){bgFull[id]=0}
+}
 const VIS=()=>SCENES.filter(s=>!HIDDEN.has(s.id));
 function renderThumbs(){thumbs.innerHTML=VIS().map(s=>`<button class="th" data-id="${s.id}" aria-pressed="false"><div class="tv"><div class="bg s-${s.id}"></div></div><span>${s.name}</span></button>`).join('')}
-function fixScenes(){const ok=S.scene.filter(id=>SCENES.some(s=>s.id===id)&&!HIDDEN.has(id));const ch=ok.length!==S.scene.length;S.scene=ok.length?ok:[(VIS()[0]||SCENES[0]).id];return ch||!ok.length}
+function fixScenes(){if(!cfgLoaded)return false;const ok=S.scene.filter(id=>SCENES.some(s=>s.id===id)&&!HIDDEN.has(id));const ch=ok.length!==S.scene.length;S.scene=ok.length?ok:[(VIS()[0]||SCENES[0]).id];return ch||!ok.length}
 renderThumbs();
 function paintThumbs(){
   fixScenes();
   thumbs.querySelectorAll('.th').forEach(b=>b.setAttribute('aria-pressed',S.scene.includes(b.dataset.id)));
   $('#mix').checked=S.mix;
   $('#mixHint').textContent=S.mix?`고른 장면이 화면마다 무작위로 바뀌어요. (${S.scene.length}개 선택)`:'장면 하나를 고르세요.';
-  $('#sceneLabel').textContent=S.scene.map(id=>SCENES.find(s=>s.id===id).name).join(' · ');
+  $('#sceneLabel').textContent=S.scene.map(id=>(SCENES.find(s=>s.id===id)||{name:''}).name).filter(Boolean).join(' · ');
 }
 thumbs.onclick=e=>{
   const b=e.target.closest('.th');if(!b)return;const id=b.dataset.id;
@@ -534,7 +563,7 @@ function riseScene_(i){const pool=S.scene;if(!S.mix||pool.length<2)return pool[0
   if(!(k in riseBlk)){const prev=riseBlk[k-1];let c;do c=pool[Math.random()*pool.length|0];while(c===prev);riseBlk[k]=c}return riseBlk[k]}
 function riseSet(id,force){
   const sc=SCENES.find(x=>x.id===id)||SCENES[0];
-  if(riseScene===id&&!force)return sc;riseScene=id;
+  if(riseScene===id&&!force)return sc;riseScene=id;if(sc.custom)ensureBg(sc.id);
   bg.className='bg s-'+sc.id;bg.classList.add('fade');setFx(sc.fx);curScene=sc.id;
   const font=S.font==='auto'?sc.font:S.font;msgs.style.fontFamily=`"${font}",cursive`;
   msgs.style.color=sc.ink==='multi'?'#3a2a2a':sc.ink;msgs.style.textShadow=sc.sh||'none';msgs.classList.toggle('dk',DARK.includes(sc.id));
@@ -569,6 +598,7 @@ function show(i,force){
   if(!list.length)return;
   idx=Math.max(0,Math.min(i,list.length-1));
   const s=list[idx],sc=SCENES.find(x=>x.id===s.scene)||SCENES[0];
+  if(sc.custom)ensureBg(sc.id);
   if(curScene!==sc.id||force){bg.className='bg s-'+sc.id;if(curScene!==sc.id){bg.classList.add('fade');setFx(sc.fx)}curScene=sc.id}
   const font=S.font==='auto'?sc.font:S.font,fs=(FSCALE[font]||1)*S.size;
   msgs.className='';msgs.style.fontFamily=`"${font}",cursive`;msgs.style.color=sc.ink==='multi'?'#3a2a2a':sc.ink;msgs.style.textShadow=sc.sh||'none';
@@ -849,7 +879,7 @@ if((location.hash==='#all'||location.hash==='#guest')&&adminTok){allMode=true;gu
   loadAll(true);selTab(1)}
 else{authUI();if(auth)loadRooms()}
 /* 관리자가 축하·감사 메시지 링크를 열어 두었을 때만 메뉴에 보여 줍니다 */
-if(URL_)fetch(URL_,{method:'POST',body:JSON.stringify({action:'config'})}).then(r=>r.json()).then(j=>{if(!j.ok)return;HIDDEN=new Set(j.hiddenScenes||[]);renderThumbs();const ch=fixScenes();paintThumbs();if(ch){build();show(0,true)}}).catch(()=>{});
+if(URL_)fetch(URL_,{method:'POST',body:JSON.stringify({action:'config'})}).then(r=>r.json()).then(j=>{if(!j.ok)return;HIDDEN=new Set(j.hiddenScenes||[]);addCustom(j.customScenes||[]);cfgLoaded=true;renderThumbs();const ch=fixScenes();paintThumbs();build();show(ch?0:idx,true)}).catch(()=>{cfgLoaded=true});
 if(URL_)fetch(URL_,{method:'POST',body:JSON.stringify({action:'guestState'})}).then(r=>r.json()).then(j=>{if(j.ok&&j.open)$('#bGuest').hidden=false}).catch(()=>{});
 
 /* ---------- start ---------- */

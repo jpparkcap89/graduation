@@ -14,7 +14,9 @@
 const SHEETS = {
   teachers: ['id', 'name', 'salt', 'hash', 'created'],
   rooms: ['code', 'title', 'owner', 'open', 'settings', 'created'],
-  messages: ['id', 'code', 'text', 'name', 'status', 'created', 'from', 'to']
+  messages: ['id', 'code', 'text', 'name', 'status', 'created', 'from', 'to'],
+  backgrounds: ['id', 'name', 'preset', 'ink', 'thumb', 'created'],
+  bgdata: ['id', 'part', 'data']
 };
 const SHEET_ID = '1VuJFchIBxnsJPciYmi3QGw0tyLr37iURQ0Bx4D8vhKI'; // 졸업식 메시지 시트
 const MAX_TEXT = 80, MAX_NAME = 20, TOKEN_SEC = 21600; // 토큰 6시간
@@ -28,10 +30,10 @@ function setup() {
     sh.setFrozenRows(1);
     SHEETS[n].forEach((k, i) => { if (TEXT_KEYS.indexOf(k) >= 0) sh.getRange(1, i + 1, sh.getMaxRows(), 1).setNumberFormat('@'); });
   });
-  PropertiesService.getScriptProperties().setProperty('SETUP_V', '3');
+  PropertiesService.getScriptProperties().setProperty('SETUP_V', '4');
 }
 function ensure() {
-  if (PropertiesService.getScriptProperties().getProperty('SETUP_V') !== '3') withLock(setup);
+  if (PropertiesService.getScriptProperties().getProperty('SETUP_V') !== '4') withLock(setup);
 }
 
 function doGet() {
@@ -62,7 +64,7 @@ function rows(n) {
   const sh = sheet(n), v = sh.getDataRange().getValues(), h = v.shift();
   return v.map((r, i) => { const o = { _row: i + 2 }; h.forEach((k, j) => o[k] = TEXT_KEYS.indexOf(k) >= 0 ? String(r[j]) : r[j]); return o; });
 }
-const TEXT_KEYS = ['id', 'code', 'title', 'owner', 'text', 'name', 'status', 'salt', 'hash', 'settings', 'from', 'to'];
+const TEXT_KEYS = ['id', 'code', 'title', 'owner', 'text', 'name', 'status', 'salt', 'hash', 'settings', 'from', 'to', 'preset', 'ink', 'thumb', 'data'];
 // 시트가 '6-1'을 날짜로, '0123'을 숫자로 바꾸지 않도록 글자 칸은 서식을 '일반 텍스트(@)'로 정한 뒤 씁니다
 function append(n, o) {
   const sh = sheet(n), keys = SHEETS[n], row = sh.getLastRow() + 1;
@@ -196,7 +198,15 @@ const API = {
   // 모든 화면이 읽는 공개 설정: 관리자가 지운(숨긴) 배경 목록
   config() {
     let h = []; try { h = JSON.parse(PropertiesService.getScriptProperties().getProperty('HIDDEN_SCENES') || '[]'); } catch (e) {}
-    return { hiddenScenes: h };
+    const bgs = rows('backgrounds').map(b => ({ id: b.id, name: b.name, preset: b.preset, ink: b.ink, thumb: b.thumb }));
+    return { hiddenScenes: h, customScenes: bgs };
+  },
+  // 올린 배경 원본 (시트 칸에 나눠 저장한 이미지를 이어 붙여 돌려줍니다)
+  bgImage(req) {
+    const id = String(req.id || '');
+    const parts = rows('bgdata').filter(r => r.id === id).sort((a, b) => Number(a.part) - Number(b.part));
+    if (!parts.length) throw new Error('배경을 찾을 수 없어요.');
+    return { id: id, data: parts.map(p => p.data).join('') };
   },
   // 학생용 (로그인 없음)
   roomInfo(req) {
@@ -348,7 +358,44 @@ const API = {
     admin(req);
     const h = (req.hidden || []).map(x => String(x).replace(/[^a-z0-9]/gi, '').slice(0, 20)).filter(Boolean).slice(0, 100);
     PropertiesService.getScriptProperties().setProperty('HIDDEN_SCENES', JSON.stringify(h));
-    return { hiddenScenes: h };
+    const bgs = rows('backgrounds').map(b => ({ id: b.id, name: b.name, preset: b.preset, ink: b.ink, thumb: b.thumb }));
+    return { hiddenScenes: h, customScenes: bgs };
+  },
+  // 올린 배경 원본 (시트 칸에 나눠 저장한 이미지를 이어 붙여 돌려줍니다)
+  bgImage(req) {
+    const id = String(req.id || '');
+    const parts = rows('bgdata').filter(r => r.id === id).sort((a, b) => Number(a.part) - Number(b.part));
+    if (!parts.length) throw new Error('배경을 찾을 수 없어요.');
+    return { id: id, data: parts.map(p => p.data).join('') };
+  },
+  // 배경 올리기: 브라우저에서 줄인 이미지(data URL)를 시트에 4만 5천 글자씩 나눠 저장합니다
+  adminUploadBg(req) {
+    admin(req);
+    const data = String(req.data || ''), thumb = String(req.thumb || '');
+    if (!/^data:image\/(webp|jpeg|png);base64,/.test(data) || !/^data:image\//.test(thumb)) throw new Error('이미지를 읽지 못했어요.');
+    if (data.length > 1600000) throw new Error('이미지가 너무 커요. 더 작은 사진을 골라 주세요.');
+    if (thumb.length > 45000) throw new Error('미리보기 이미지가 너무 커요.');
+    const name = clean(req.name, 20) || '새 배경';
+    const preset = ['top', 'center', 'full'].indexOf(req.preset) >= 0 ? req.preset : 'top';
+    const ink = req.ink === 'light' ? 'light' : 'dark';
+    return withLock(() => {
+      if (rows('backgrounds').length >= 30) throw new Error('올린 배경은 30개까지예요. 쓰지 않는 배경을 지워 주세요.');
+      const id = 'u' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+      const sh = sheet('bgdata'), N = 45000, out = [];
+      for (let i = 0, p = 0; i < data.length; i += N, p++) out.push([id, p, data.slice(i, i + N)]);
+      const start = sh.getLastRow() + 1, rg = sh.getRange(start, 1, out.length, 3);
+      rg.setNumberFormats(out.map(() => ['@', 'General', '@'])); rg.setValues(out);
+      append('backgrounds', { id: id, name: name, preset: preset, ink: ink, thumb: thumb, created: new Date() });
+      return { scene: { id: id, name: name, preset: preset, ink: ink, thumb: thumb } };
+    });
+  },
+  adminDeleteBg(req) {
+    admin(req);
+    const id = String(req.id || '');
+    withLock(() => {
+      rows('bgdata').filter(r => r.id === id).map(r => r._row).sort((a, b) => b - a).forEach(r => sheet('bgdata').deleteRow(r));
+      rows('backgrounds').filter(r => r.id === id).map(r => r._row).sort((a, b) => b - a).forEach(r => sheet('backgrounds').deleteRow(r));
+    });
   },
   adminChangePw(req) {
     admin(req);

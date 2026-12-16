@@ -81,6 +81,10 @@ dialog h2{font-size:20px;margin-bottom:10px}
 .bgi b{display:block;font-size:14px;margin:6px 0}
 .bgi .btn{padding:5px 12px;min-height:36px;font-size:13px}
 .bgi.off{opacity:.55}.bgi.off img{filter:grayscale(1)}
+.bgi .tag{display:inline-block;font-size:11px;font-weight:700;color:#3b63f6;background:#eef2ff;border-radius:999px;padding:0 8px;margin-left:4px}
+#upPrev{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin:6px 0 10px;background:#eef2ff}
+#dB select{width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:46px;font-size:16px}
+#dB label{display:block;margin:10px 0 4px;font-size:14px;color:var(--mute)}
 .bgi.off b::after{content:" · 삭제됨";color:#e5486b;font-weight:600}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
 @media(max-width:600px){table{font-size:14px}.hide-s{display:none}}
@@ -134,7 +138,8 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
     <section class="box" style="margin-bottom:22px">
       <p class="eyebrow">BACKGROUNDS</p>
       <h2>🖼️ 배경 관리</h2>
-      <p class="mute" style="margin:-4px 0 14px">지운 배경은 모든 선생님의 장면 목록과 상영에서 빠져요. 실수로 지웠다면 <strong>되살리기</strong>를 누르면 돼요.</p>
+      <p class="mute" style="margin:-4px 0 14px">지운 배경은 모든 선생님의 장면 목록과 상영에서 빠져요. 기본 배경은 <strong>되살리기</strong>로 다시 쓸 수 있고, 직접 올린 배경은 지우면 완전히 사라져요.</p>
+      <div style="margin:0 0 14px"><button class="btn pri" type="button" id="bUp">＋ 배경 올리기</button><input type="file" id="upF" accept="image/*" hidden></div>
       <div class="bgg" id="bgg"></div>
     </section>
 
@@ -169,7 +174,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let tok='';try{tok=localStorage.getItem('gradshow-admin')||''}catch(e){}
 async function api(action,data={}){
   if(!URL_)throw new Error('config.js에 GAS_URL을 먼저 넣어 주세요.');
-  const load=window.Loader&&!api.quiet&&['adminLogin','adminSetup','adminList','adminShow'].includes(action);if(load)Loader.start();
+  const load=window.Loader&&!api.quiet&&['adminLogin','adminSetup','adminList','adminShow','adminUploadBg'].includes(action);if(load)Loader.start();
   let j;try{const r=await fetch(URL_,{method:'POST',body:JSON.stringify({action,token:tok,...data})});j=await r.json()}
   catch(e){throw new Error('서버에 연결하지 못했어요.')}finally{if(load)Loader.end()}
   if(!j.ok){if(/로그인이 필요/.test(j.error||'')&&action!=='adminLogin')out();throw new Error(j.error||'오류가 났어요.')}
@@ -192,14 +197,32 @@ $('#login').onsubmit=async e=>{e.preventDefault();$('#lE').textContent='';
 $('#bOut').onclick=out;
 $('#bPw').onclick=()=>modal('관리자 비밀번호 바꾸기','<label for="f1" class="mute">새 비밀번호 (6자 이상)</label><input id="f1" type="password" minlength="6" required autocomplete="new-password">','바꾸기',async()=>{await api('adminChangePw',{newPw:$('#f1').value});toast('관리자 비밀번호를 바꿨어요.')});
 
-const SCN=[["chalk", "칠판"], ["sunset", "노을 진 교실"], ["fire", "불꽃놀이"], ["balloon", "풍선"], ["stars", "별 헤는 밤"], ["plane", "종이비행기"], ["rolling", "롤링페이퍼"], ["curtain", "커튼콜"], ["letter", "편지"], ["snow", "눈 오는 운동장"], ["bubbles", "비눗방울 언덕"], ["cherry", "벚꽃 교정"], ["pinkcap", "분홍 졸업모"], ["yulpo1", "율포초 노을"], ["yulpo2", "율포초 벚꽃"], ["balloons2", "풍선 꽃밭"]];
-let hidden=new Set();
+const SCN=[["chalk", "칠판"], ["sunset", "노을 진 교실"], ["fire", "불꽃놀이"], ["balloon", "풍선"], ["stars", "별 헤는 밤"], ["plane", "종이비행기"], ["rolling", "롤링페이퍼"], ["curtain", "커튼콜"], ["letter", "편지"], ["snow", "눈 오는 운동장"], ["bubbles", "비눗방울 언덕"], ["cherry", "벚꽃 교정"], ["pinkcap", "분홍 졸업모"], ["yulpo1", "율포초 노을"], ["yulpo2", "율포초 벚꽃"], ["yulpo3", "율포초 벚꽃길"], ["yulpo4", "율포초 봄 운동장"], ["yulpo5", "율포초 눈 오는 날"], ["yulpo6", "율포초 분홍 노을"], ["yulpo7", "율포초 수채화"], ["balloons2", "풍선 꽃밭"]];
+let hidden=new Set(),custom=[];
 let list=[],sp={},allR=[],spRooms=[],rvCode='',rvMsgs=[],filt='pending';
 const glink=()=>new URL('write?g',location.href).href;
 /* 배경 관리 */
 function paintBg(){
-  $('#bgg').innerHTML=SCN.map(([id,n])=>`<div class="bgi${hidden.has(id)?' off':''}"><img src="img/th/${id}.webp" alt="" loading="lazy"><b>${esc(n)}</b><button class="btn" type="button" data-bg="${id}">${hidden.has(id)?'되살리기':'🗑 삭제'}</button></div>`).join('');
+  $('#bgg').innerHTML=SCN.map(([id,n])=>`<div class="bgi${hidden.has(id)?' off':''}"><img src="img/th/${id}.webp" alt="" loading="lazy"><b>${esc(n)}</b><button class="btn" type="button" data-bg="${id}">${hidden.has(id)?'되살리기':'🗑 삭제'}</button></div>`).join('')+
+    custom.map(c=>`<div class="bgi"><img src="${/^data:image\//.test(c.thumb)?c.thumb:''}" alt=""><b>${esc(c.name)}<span class="tag">올린 배경</span></b><button class="btn" type="button" data-cu="${esc(c.id)}">🗑 삭제</button></div>`).join('');
 }
+$('#bgg').addEventListener('click',e=>{const b=e.target.closest('[data-cu]');if(!b)return;const c=custom.find(x=>x.id===b.dataset.cu);
+  modal('올린 배경 삭제',`<p class="mute">'${esc(c.name)}' 배경을 완전히 지울까요? 되살릴 수 없어요.</p>`,'삭제',async()=>{await api('adminDeleteBg',{id:c.id});custom=custom.filter(x=>x.id!==c.id);paintBg();toast('배경을 지웠어요.')})});
+/* 배경 올리기: 사진을 16:9로 맞춰 줄인 뒤 올립니다 */
+function shrink(img,w,h,q){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),r=Math.max(w/img.width,h/img.height),sw=w/r,sh=h/r;
+  x.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,0,0,w,h);let d=c.toDataURL('image/webp',q);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/jpeg',q);return d}
+let upImg=null;
+$('#bUp').onclick=()=>$('#upF').click();
+$('#upF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>25e6){toast('25MB보다 작은 사진을 골라 주세요.');return}
+  const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{upImg=im;
+    modal('배경 올리기',`<img id="upPrev" alt="미리보기" src="${shrink(im,640,360,.7)}"><p class="mute">16:9 화면에 맞게 가운데를 기준으로 잘라서 올려요.</p>
+<label for="uN">배경 이름</label><input id="uN" maxlength="20" required value="${esc(f.name.replace(/\.[^.]+$/,'').slice(0,20))}">
+<label for="uP">문구가 나올 자리</label><select id="uP"><option value="top">위쪽 하늘 (건물·사람이 아래에 있을 때)</option><option value="center">가운데 넓게</option><option value="full">화면 전체</option></select>
+<label for="uI">글씨 색</label><select id="uI"><option value="dark">어두운 글씨 (밝은 사진)</option><option value="light">밝은 글씨 (어두운 사진)</option></select>`,'올리기',async()=>{
+      let data=shrink(upImg,1920,1080,.82);if(data.length>1500000)data=shrink(upImg,1600,900,.72);if(data.length>1500000)data=shrink(upImg,1280,720,.65);
+      let thumb=shrink(upImg,320,180,.7);if(thumb.length>44000)thumb=shrink(upImg,240,135,.6);
+      const j=await api('adminUploadBg',{name:$('#uN').value.trim(),preset:$('#uP').value,ink:$('#uI').value,data,thumb});custom.push(j.scene);paintBg();toast(`'${j.scene.name}' 배경을 올렸어요.`)});
+    URL.revokeObjectURL(u)};im.onerror=()=>toast('이 파일은 사진으로 읽지 못했어요.');im.src=u};
 $('#bgg').onclick=async e=>{const b=e.target.closest('[data-bg]');if(!b)return;const id=b.dataset.bg,n=(SCN.find(x=>x[0]===id)||[])[1];
   const nx=new Set(hidden);nx.has(id)?nx.delete(id):nx.add(id);
   if(nx.size>=SCN.length){toast('배경은 하나 이상 남겨 두어야 해요.');return}
@@ -242,7 +265,7 @@ async function load(){
   try{
     const [a,b]=await Promise.all([api('adminList'),api('adminShow')]);
     list=a.teachers;$('#nT').textContent=list.length;$('#tot').textContent=b.messages.length;$('#nRooms').textContent=b.rooms.filter(r=>r.kind==='class').length;paint();
-    try{hidden=new Set((await api('config')).hiddenScenes||[])}catch(e){}paintBg();
+    try{const cf=await api('config');hidden=new Set(cf.hiddenScenes||[]);custom=cf.customScenes||[]}catch(e){}paintBg();
     sp=b.specials||{};allR=b.rooms;spRooms=b.rooms.filter(r=>r.kind!=='class');paintSp();
   }catch(e){toast(e.message)}
 }
