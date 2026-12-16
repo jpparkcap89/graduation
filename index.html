@@ -77,9 +77,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:20px;padding:0 c
 .fade{animation:fadein .9s ease}
 @keyframes fadein{from{opacity:0}}
 /* 배경이 바뀔 때: 앞 사진이 천천히 사라지며 새 사진이 겹쳐 드러납니다 */
-.bg-out{pointer-events:none;animation:bgOut 1.8s cubic-bezier(.4,0,.2,1) forwards}
+.bg-out{pointer-events:none;animation:bgOut 3.6s cubic-bezier(.45,0,.25,1) forwards}
 @keyframes bgOut{to{opacity:0;transform:scale(1.025)}}
-.bg.bg-in{animation:bgIn 2.2s cubic-bezier(.2,.7,.2,1)}
+.bg.bg-in{animation:bgIn 4.5s cubic-bezier(.25,.6,.25,1)}
 @keyframes bgIn{from{transform:scale(1.05)}}
 .ctrl{display:flex;align-items:center;gap:6px;margin-top:12px}
 .ib{width:44px;height:44px;border:0;background:none;border-radius:10px;display:grid;place-items:center;color:var(--ink)}
@@ -557,7 +557,7 @@ function swapBg(id){
   const old=bg.className.match(/\bs-[a-z0-9]+/i);
   if(old&&old[0]!=='s-'+id&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const o=document.createElement('div');o.className='bg '+old[0]+' bg-out';o.setAttribute('aria-hidden','true');
-    bg.after(o);o.addEventListener('animationend',()=>o.remove());setTimeout(()=>o.remove(),2600);
+    bg.after(o);o.addEventListener('animationend',()=>o.remove());setTimeout(()=>o.remove(),4200);
     bg.className='bg s-'+id;void bg.offsetWidth;bg.classList.add('bg-in');
   }else bg.className='bg s-'+id+(old?'':' fade');
 }
