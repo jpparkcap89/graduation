@@ -41,7 +41,6 @@ select.btn{max-width:220px}
 <header>
   <h1><span class="mark" aria-hidden="true">졸</span><span>졸업 메시지 <em>상영회</em></span></h1>
   <select id="roomSel" class="btn" aria-label="반 선택" hidden></select>
-  <a class="btn" href="write.html" style="text-decoration:none">✏️ 학생 입력</a>
   <span id="authOut"><button class="btn" id="bLogin">선생님 로그인</button><a class="btn" href="admin.html" style="text-decoration:none">관리자</a></span>
   <span id="authIn" hidden><button class="btn" id="bAcct"></button></span>
   <button class="btn pri" id="goFull">▶ 상영 시작</button>
@@ -177,7 +176,8 @@ dialog h2{margin:0 0 14px;font-size:19px}
 #dlgB label{display:block;font-size:14px;margin:10px 0 4px}
 #dlgB p{color:var(--mute);font-size:14px;margin:4px 0}
 #dlgB .qr{display:grid;place-items:center;background:#fff;padding:16px;border-radius:12px}
-#dlgB .big{text-align:center;font-size:34px;font-weight:800;letter-spacing:.14em;color:var(--acc);margin:10px 0 0}
+dialog.wide{width:min(94vw,460px)}
+#dlgB .big{text-align:center;font-size:52px;line-height:1.2;font-weight:800;letter-spacing:.14em;color:var(--acc);margin:10px 0 0}
 .err{color:#e5486b;font-size:14px;min-height:1em;margin:10px 0 0}
 .dact{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#24324a;color:#fff;border:1px solid var(--line);padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9}
@@ -204,7 +204,7 @@ dialog h2{margin:0 0 14px;font-size:19px}
    <div id="roomText" hidden>
     <div class="share">
       <div><span class="hint" style="margin:0">학급 번호</span><div class="code" id="rCode"></div></div>
-      <div class="sbtn"><button class="btn" id="bCopy">링크 복사</button><button class="btn" id="bQR">QR 크게</button></div>
+      <div class="sbtn"><button class="btn" id="bCopy">링크 복사</button><button class="btn" id="bQR">QR·번호 띄우기</button></div>
       <div class="link" id="rLink"></div>
       <label class="u433-row u433-sw-row">학생 문구 받기<input class="u433-in" type="checkbox" role="switch" id="rOpen"><span class="u433-sw" aria-hidden="true"></span></label>
     </div>
@@ -562,6 +562,7 @@ function modal(title,body,ok,run,noCancel){
   const f=dlg.querySelector('input');if(f)f.focus();
 }
 $('#dlgX').onclick=()=>dlg.close();
+dlg.addEventListener('close',()=>dlg.classList.remove('wide'));
 $('#dlgF').addEventListener('submit',async e=>{
   if(!dlgRun)return;
   e.preventDefault();const b=$('#dlgOk');b.disabled=true;
@@ -605,7 +606,7 @@ async function loadRooms(keep){
   sel.value=want;openRoom(want);
 }
 $('#roomSel').onchange=e=>{const c=e.target.value;if(c==='+'){e.target.value=room?room.code:'';newRoom()}else openRoom(c)};
-function newRoom(){modal('새 반 만들기','<label for="fT">반 이름</label><input id="fT" required maxlength="40" placeholder="예: 6학년 2반 졸업 축하">','만들기',async()=>{const r=(await api('createRoom',{title:v('fT')})).room;rooms.push(r);await loadRooms(r.code);selTab(1)})}
+function newRoom(){modal('새 반 만들기','<label for="fT">반 이름</label><input id="fT" required maxlength="40" placeholder="예: 6학년 2반 졸업 축하">','만들기',async()=>{const r=(await api('createRoom',{title:v('fT')})).room;rooms.push(r);await loadRooms(r.code);selTab(1);setTimeout(()=>$('#bQR').click(),250)})}
 let local=null;
 async function openRoom(code){
   try{localStorage.setItem('gradshow-room',code)}catch(e){}
@@ -613,7 +614,7 @@ async function openRoom(code){
   if(!local){local={};RKEYS.forEach(k=>local[k]=S[k])}
   room=rooms.find(r=>r.code===code)||{code};
   Object.assign(S,local,room.settings||{});SYNC.forEach(f=>f());paintThumbs();
-  const link=new URL('write.html?c='+code,location.href).href;
+  const link=new URL('write?c='+code,location.href).href;
   $('#rCode').textContent=code;$('#rLink').textContent=link;$('#rOpen').checked=room.open!==false;
   authUI();await refresh(true);
 }
@@ -649,9 +650,11 @@ $('#rOpen').onchange=e=>{room.open=e.target.checked;api('updateRoom',{code:room.
 $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#rLink').textContent);toast('링크를 복사했어요.')}catch(e){toast('복사가 막혔어요. 링크를 직접 선택해 복사해 주세요.')}};
 let qrLib;
 $('#bQR').onclick=async()=>{
-  modal('학생 입장 QR',`<div class="qr" id="qrBox"></div><div class="big">${esc(room.code)}</div><p style="text-align:center">휴대폰 카메라로 찍거나, 학생 입력 화면에서 학급 번호를 입력해요.</p>`,'닫기',null,true);
+  const host=new URL('write',location.href).href.replace(/^https?:\/\//,'');
+  modal(room.title||'학생 입장',`<p style="text-align:center;margin:0 0 10px">📱 카메라로 QR을 찍으면 바로 문구를 쓸 수 있어요</p><div class="qr" id="qrBox"></div><p style="text-align:center;margin:14px 0 0">또는 <b>${esc(host)}</b> 에 들어가</p><div class="big">${esc(room.code)}</div><p style="text-align:center;margin:0">학급 번호를 입력해요</p>`,'닫기',null,true);
+  dlg.classList.add('wide');
   try{if(!qrLib)qrLib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});await qrLib;
-    new QRCode($('#qrBox'),{text:$('#rLink').textContent,width:240,height:240})}catch(e){$('#qrBox').textContent='QR을 불러오지 못했어요.'}
+    new QRCode($('#qrBox'),{text:$('#rLink').textContent,width:280,height:280})}catch(e){$('#qrBox').textContent='QR을 불러오지 못했어요.'}
 };
 $('#bRename').onclick=()=>modal('반 이름 바꾸기',`<label for="fT">반 이름</label><input id="fT" maxlength="40" value="${esc(room.title||'')}">`,'저장',async()=>{await api('updateRoom',{code:room.code,title:v('fT')});await loadRooms(room.code)});
 $('#bDelRoom').onclick=()=>modal('반 삭제',`<p>“${esc(room.title||'')}” 반과 학생 문구 ${msgList.length}개를 모두 지워요. 되돌릴 수 없어요.</p>`,'삭제',async()=>{await api('deleteRoom',{code:room.code});await loadRooms('')});
