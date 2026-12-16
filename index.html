@@ -257,10 +257,11 @@ dialog.wide{width:min(94vw,460px)}
       <button class="btn" id="bClear">모두 지우기</button>
     </div>
    </div>
-    <label class="u433-row u433-sw-row">상영할 때 문구 순서 섞기<input class="u433-in" type="checkbox" role="switch" id="shuffle"><span class="u433-sw" aria-hidden="true"></span></label>
   </div>
 
   <div class="pane" id="p-set" hidden>
+    <label class="u433-row u433-sw-row">🔀 메시지 순서 무작위 (반복할 때마다 새로 섞기)<input class="u433-in" type="checkbox" role="switch" id="shuffle"><span class="u433-sw" aria-hidden="true"></span></label>
+    <label class="u433-row u433-sw-row">🔁 끝나면 처음부터 반복 재생<input class="u433-in" type="checkbox" role="switch" id="loop"><span class="u433-sw" aria-hidden="true"></span></label>
     <label class="u433-row u433-sw-row" id="liveRow" hidden>현장 QR 함께 띄우기 (오른쪽 위 QR · 새 메시지 이어 상영)<input class="u433-in" type="checkbox" role="switch" id="liveQR"><span class="u433-sw" aria-hidden="true"></span></label>
     <label class="u433-row u433-sw-row">구간별로 나눠 상영 (한 화면씩: 친구 → 선생님께 감사 → 축하 → 감사)<input class="u433-in" type="checkbox" role="switch" id="sections"><span class="u433-sw" aria-hidden="true"></span></label>
     <div class="f"><label for="mode">상영 방식</label><select id="mode"><option value="slide">한 화면씩 넘기기</option><option value="rise">이모티콘과 함께 떠오르기</option></select></div>
@@ -396,10 +397,10 @@ const SAMPLE=`매일 나누던 아침 인사가 참 반가웠어. - 지우
 다음에 만나면 꼭 먼저 인사할게.
 교실 창밖으로 보던 노을이 그리울 거야.`;
 
-const D={scene:['chalk'],mix:false,bgm:true,mode:'slide',sections:true,liveQR:false,text:SAMPLE,shuffle:false,per:4,dur:9,font:'auto',size:1,useOpen:true,openT:'졸업을 축하합니다',openS:'6학년 친구들에게 보내는 마음',useEnd:true,endT:'고마웠어, 그리고 늘 응원할게',vol:.6};
+const D={scene:['chalk'],mix:false,bgm:true,loop:true,mode:'slide',sections:true,liveQR:false,text:SAMPLE,shuffle:true,per:4,dur:9,font:'auto',size:1,useOpen:true,openT:'졸업을 축하합니다',openS:'6학년 친구들에게 보내는 마음',useEnd:true,endT:'고마웠어, 그리고 늘 응원할게',vol:.6};
 let S={...D};
 try{Object.assign(S,JSON.parse(localStorage.getItem('gradshow-v1')||'{}'))}catch(e){}
-const RKEYS=['bgm','mode','liveQR','sections','scene','mix','shuffle','per','dur','font','size','useOpen','openT','openS','useEnd','endT'];
+const RKEYS=['loop','bgm','mode','liveQR','sections','scene','mix','shuffle','per','dur','font','size','useOpen','openT','openS','useEnd','endT'];
 let room=null,msgList=[],rsT,allMode=false,guestOnly=false,adminTok='',allSel=new Set(),allRooms=[],showClass=false;
 const save=()=>{try{localStorage.setItem('gradshow-v1',JSON.stringify(S))}catch(e){}
   if(room){clearTimeout(rsT);const r=room,st={};RKEYS.forEach(k=>st[k]=Array.isArray(S[k])?[...S[k]]:S[k]);
@@ -469,7 +470,7 @@ const lines=()=>S.text.split(/\r?\n/).map(l=>l.replace(/^\t+|\t+$/g,'').split('\
 function countTxt(){$('#txtCount').textContent=`문구 ${lines().length}개`}
 txt.value=S.text;
 let tt;txt.oninput=()=>{S.text=txt.value;countTxt();save();clearTimeout(tt);tt=setTimeout(()=>{build();show(0,true)},600)};
-$('#shuffle').checked=S.shuffle;$('#shuffle').onchange=e=>{S.shuffle=e.target.checked;save();build();show(0,true)};
+
 $('#bSample').onclick=()=>{S.text=(S.text.trim()?S.text.trim()+'\n':'')+SAMPLE;txt.value=S.text;txt.oninput()};
 let undo='';
 $('#bClear').onclick=()=>{undo=S.text;S.text='';txt.value='';txt.oninput();toast('문구를 모두 지웠어요.')};
@@ -484,7 +485,7 @@ const bind=(id,key,fmt,num)=>{const el=$('#'+id);
   el.addEventListener(el.type==='text'?'input':'change',()=>{S[key]=el.type==='checkbox'?el.checked:num?+el.value:el.value;upd();save();build();show(idx,true)});
   if(el.type==='range')el.addEventListener('input',()=>{S[key]=+el.value;upd()});
 };
-bind('mode','mode',x=>x);bind('sections','sections',x=>x);bind('liveQR','liveQR',x=>x);$('#liveQR').addEventListener('change',paintQR);bind('per','per',x=>x,1);bind('dur','dur',x=>x+'초',1);bind('font','font',x=>x);bind('size','size',x=>Math.round(x*100)+'%',1);
+bind('loop','loop',x=>x);bind('shuffle','shuffle',x=>x);bind('mode','mode',x=>x);bind('sections','sections',x=>x);bind('liveQR','liveQR',x=>x);$('#liveQR').addEventListener('change',paintQR);bind('per','per',x=>x,1);bind('dur','dur',x=>x+'초',1);bind('font','font',x=>x);bind('size','size',x=>Math.round(x*100)+'%',1);
 bind('useOpen','useOpen',x=>x);bind('openT','openT',x=>x);bind('openS','openS',x=>x);bind('useEnd','useEnd',x=>x);bind('endT','endT',x=>x);
 const aud=$('#aud');
 $('#vol').value=S.vol;const vo=()=>{$('#volO').textContent=Math.round(S.vol*100)+'%';aud.volume=S.vol};vo();
@@ -561,6 +562,7 @@ function riseStart(){
 }
 function riseSpawn(){
   if(!riseMs.length)return;
+  if(riseI>0&&riseI%riseMs.length===0&&S.shuffle)build();
   const m=riseMs[riseI%riseMs.length],sc=riseSet(riseScene_(riseI));
   const A=sc.area,lo=(A&&A.length>2?A[2]:.1),hi=qrOn()?Math.min(.7,(A&&A.length>2?A[3]:.9)):(A&&A.length>2?A[3]:.9);
   const lane=(riseI*0.618)%1,x=lo+.17+lane*Math.max(.04,hi-lo-.34);
@@ -610,7 +612,7 @@ function show(i,force){
 let playing=false,t0=0,elapsed=0;
 const PLAY='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',PAUSE='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 function setPlay(p){playing=p;msgs.classList.toggle('paused',S.mode==='rise'&&!p);$('#bPlay').innerHTML=p?PAUSE:PLAY;t0=performance.now()-elapsed*1000;if(p){if(aud.src)aud.play().catch(()=>{})}else aud.pause()}
-function next(){if(idx<list.length-1){msgs.classList.add('out');setTimeout(()=>show(idx+1),700)}else if(qrOn()){msgs.classList.add('out');setTimeout(()=>{build();show(0)},700)}else setPlay(false)}
+function next(){if(idx<list.length-1){msgs.classList.add('out');setTimeout(()=>show(idx+1),700)}else if(S.loop||qrOn()){msgs.classList.add('out');setTimeout(()=>{build();show(0)},700)}else setPlay(false)}
 function tick(now){
   if(S.mode==='rise'){
     if(playing){const gap=S.dur*1.7/Math.max(1,S.per)*1000;if(now-riseLast>gap){riseLast=now;riseSpawn()}if(now-emoLast>1800){emoLast=now;emoSpawn()}}
