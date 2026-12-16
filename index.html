@@ -30,7 +30,6 @@ header h1{font-size:22px;font-weight:850;margin:0;flex:1 1 240px;display:flex;al
 .mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,#3b63f6,#8e9cff);color:#fff;font-size:20px;font-weight:800;box-shadow:0 10px 25px rgba(59,99,246,.28)}
 header h1 em{font-style:normal;background:linear-gradient(100deg,#3b63f6 0%,#38bdf8 52%,#f59e0b 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 header h1 svg{flex:none}
-.local{color:var(--acc);font-size:13px;font-weight:700;background:rgba(255,255,255,.78);border:1px solid rgba(59,99,246,.14);border-radius:999px;padding:6px 12px;box-shadow:var(--shadow-sm)}
 .btn{border:1px solid var(--line);background:rgba(255,255,255,.82);border-radius:999px;padding:10px 18px;min-height:44px;font-weight:650;color:var(--ink);transition:transform .2s,box-shadow .2s,background .2s}
 .btn:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm)}
 .btn:hover{border-color:rgba(59,99,246,.35)}
@@ -41,7 +40,6 @@ select.btn{max-width:220px}
 </style>
 <header>
   <h1><span class="mark" aria-hidden="true">졸</span><span>졸업 메시지 <em>상영회</em></span></h1>
-  <span class="local" id="modeT">체험 모드 · 이 기기에만 저장</span>
   <select id="roomSel" class="btn" aria-label="반 선택" hidden></select>
   <span id="authOut"><button class="btn" id="bLogin">선생님 로그인</button><a class="btn" href="admin.html" style="text-decoration:none">관리자</a></span>
   <span id="authIn" hidden><button class="btn" id="bAcct"></button></span>
@@ -570,11 +568,10 @@ $('#dlgF').addEventListener('submit',async e=>{
 });
 const v=id=>($('#'+id)||{}).value||'';
 function authUI(){
-  if(allMode){$('#authOut').hidden=$('#authIn').hidden=$('#roomSel').hidden=true;$('#modeT').textContent='관리자 · 전체 학급 상영';$('#roomText').hidden=$('#localText').hidden=true;$('#allText').hidden=false;return}
+  if(allMode){$('#authOut').hidden=$('#authIn').hidden=$('#roomSel').hidden=true;$('#roomText').hidden=$('#localText').hidden=true;$('#allText').hidden=false;return}
   $('#allText').hidden=true;
   $('#authOut').hidden=!!auth;$('#authIn').hidden=!auth;$('#roomSel').hidden=!auth;
   if(auth)$('#bAcct').textContent=auth.name+' 선생님';
-  $('#modeT').textContent=auth?(room?'학생 문구 상영':'반을 만들거나 골라 주세요'):'체험 모드 · 이 기기에만 저장';
   $('#roomText').hidden=!room;$('#localText').hidden=!!room;
 }
 function setAuth(a){auth=a;try{localStorage.setItem('gradshow-auth',JSON.stringify(a))}catch(e){}authUI();loadRooms()}
@@ -601,7 +598,7 @@ async function loadRooms(keep){
   if(!auth)return;
   try{rooms=(await api('rooms')).rooms}catch(e){toast(e.message);return}
   const sel=$('#roomSel');
-  sel.innerHTML='<option value="">체험 모드 (이 기기)</option>'+rooms.map(r=>`<option value="${esc(r.code)}">${esc(r.title)}${r.pending?` · 대기 ${r.pending}`:''}</option>`).join('')+'<option value="+">＋ 새 반 만들기</option>';
+  sel.innerHTML='<option value="">예시 문구로 미리보기</option>'+rooms.map(r=>`<option value="${esc(r.code)}">${esc(r.title)}${r.pending?` · 대기 ${r.pending}`:''}</option>`).join('')+'<option value="+">＋ 새 반 만들기</option>';
   let want=keep||'';try{want=want||localStorage.getItem('gradshow-room')||''}catch(e){}
   if(!rooms.some(r=>r.code===want))want=rooms[0]?rooms[0].code:'';
   sel.value=want;openRoom(want);
