@@ -14,7 +14,7 @@
 const SHEETS = {
   teachers: ['id', 'name', 'salt', 'hash', 'created'],
   rooms: ['code', 'title', 'owner', 'open', 'settings', 'created'],
-  messages: ['id', 'code', 'text', 'name', 'status', 'created']
+  messages: ['id', 'code', 'text', 'name', 'status', 'created', 'from', 'to']
 };
 const SHEET_ID = '1VuJFchIBxnsJPciYmi3QGw0tyLr37iURQ0Bx4D8vhKI'; // 졸업식 메시지 시트
 const MAX_TEXT = 80, MAX_NAME = 20, TOKEN_SEC = 21600; // 토큰 6시간
@@ -24,14 +24,14 @@ function setup() {
   Object.keys(SHEETS).forEach(n => {
     let sh = ss.getSheetByName(n);
     if (!sh) sh = ss.insertSheet(n);
-    if (sh.getLastRow() === 0) sh.appendRow(SHEETS[n]);
+    sh.getRange(1, 1, 1, SHEETS[n].length).setValues([SHEETS[n]]); // 새 칸(from/to)이 생겨도 머리글을 맞춰 둡니다
     sh.setFrozenRows(1);
     SHEETS[n].forEach((k, i) => { if (TEXT_KEYS.indexOf(k) >= 0) sh.getRange(1, i + 1, sh.getMaxRows(), 1).setNumberFormat('@'); });
   });
-  PropertiesService.getScriptProperties().setProperty('SETUP_V', '2');
+  PropertiesService.getScriptProperties().setProperty('SETUP_V', '3');
 }
 function ensure() {
-  if (PropertiesService.getScriptProperties().getProperty('SETUP_V') !== '2') withLock(setup);
+  if (PropertiesService.getScriptProperties().getProperty('SETUP_V') !== '3') withLock(setup);
 }
 
 function doGet() {
@@ -62,7 +62,7 @@ function rows(n) {
   const sh = sheet(n), v = sh.getDataRange().getValues(), h = v.shift();
   return v.map((r, i) => { const o = { _row: i + 2 }; h.forEach((k, j) => o[k] = TEXT_KEYS.indexOf(k) >= 0 ? String(r[j]) : r[j]); return o; });
 }
-const TEXT_KEYS = ['id', 'code', 'title', 'owner', 'text', 'name', 'status', 'salt', 'hash', 'settings'];
+const TEXT_KEYS = ['id', 'code', 'title', 'owner', 'text', 'name', 'status', 'salt', 'hash', 'settings', 'from', 'to'];
 // 시트가 '6-1'을 날짜로, '0123'을 숫자로 바꾸지 않도록 글자 칸은 서식을 '일반 텍스트(@)'로 정한 뒤 씁니다
 function append(n, o) {
   const sh = sheet(n), keys = SHEETS[n], row = sh.getLastRow() + 1;
@@ -110,11 +110,31 @@ function removeRooms(codes) {
   rows('messages').filter(m => set.has(m.code)).map(m => m._row).sort((a, b) => b - a).forEach(r => sheet('messages').deleteRow(r));
   rows('rooms').filter(r => set.has(r.code)).map(r => r._row).sort((a, b) => b - a).forEach(r => sheet('rooms').deleteRow(r));
 }
+// 선생님은 자기 반, 관리자는 학부모·교직원 축하 공간을 관리합니다
 function myRoom(req) {
-  const id = who(req);
+  const id = req.token && CacheService.getScriptCache().get('t_' + req.token);
+  if (!id) throw new Error('로그인이 필요합니다. 다시 로그인해 주세요.');
   const r = rows('rooms').find(x => x.code === String(req.code || '').replace(/\D/g, ''));
   if (!r || r.owner !== id) throw new Error('이 반에 대한 권한이 없습니다.');
   return r;
+}
+// 학교 전체 '학부모 축하'·'선생님 축하' 공간 (관리자 소유, 없으면 만듭니다)
+function specials(create) {
+  const p = PropertiesService.getScriptProperties(), rs = rows('rooms'), out = {};
+  [['parent', 'PARENT_CODE', '학부모 축하'], ['staff', 'STAFF_CODE', '선생님 축하']].forEach(function (x) {
+    let c = p.getProperty(x[1]);
+    if (!(c && rs.some(r => r.code === c)) && create) {
+      c = newCode();
+      append('rooms', { code: c, title: x[2], owner: '#admin', open: true, settings: '{}', created: new Date() });
+      rs.push({ code: c }); p.setProperty(x[1], c);
+    }
+    out[x[0]] = c || '';
+  });
+  return out;
+}
+function kindOf(code) {
+  const p = PropertiesService.getScriptProperties();
+  return code === p.getProperty('PARENT_CODE') ? 'parent' : code === p.getProperty('STAFF_CODE') ? 'staff' : 'class';
 }
 function newCode() {
   const used = new Set(rows('rooms').map(r => r.code));
@@ -125,9 +145,9 @@ function newCode() {
 }
 function roomOut(r) {
   let s = {}; try { s = JSON.parse(r.settings || '{}'); } catch (e) {}
-  return { code: r.code, title: r.title, open: r.open === true || r.open === 'TRUE', settings: s };
+  return { code: r.code, title: r.title, open: r.open === true || r.open === 'TRUE', settings: s, kind: kindOf(r.code) };
 }
-function msgOut(m) { return { id: m.id, text: m.text, name: m.name, status: m.status, created: m.created }; }
+function msgOut(m) { return { id: m.id, code: m.code, text: m.text, name: m.name, status: m.status, created: m.created, from: m.from || 'student', to: m.to || (m.from && m.from !== 'student' ? 'all' : 'friends') }; }
 
 /* ---------- API ---------- */
 const API = {
@@ -181,8 +201,9 @@ const API = {
   roomInfo(req) {
     const r = rows('rooms').find(x => x.code === String(req.code || '').replace(/\D/g, ''));
     if (!r) throw new Error('학급 번호를 찾을 수 없어요. 선생님께 다시 확인해 주세요.');
-    const o = roomOut(r);
-    return { room: { code: o.code, title: o.title, open: o.open } };
+    const o = roomOut(r), room = { code: o.code, title: o.title, open: o.open, kind: o.kind };
+    if (o.kind === 'parent') room.classes = rows('rooms').filter(x => x.owner !== '#admin').map(x => ({ code: x.code, title: x.title }));
+    return { room: room };
   },
   submit(req) {
     const code = String(req.code || '').replace(/\D/g, '');
@@ -194,7 +215,11 @@ const API = {
     const cache = CacheService.getScriptCache(), k = 'rate_' + code, n = Number(cache.get(k) || 0);
     if (n > 60) throw new Error('잠시 뒤에 다시 보내 주세요.');
     cache.put(k, String(n + 1), 60);
-    withLock(() => append('messages', { id: 'm' + Utilities.getUuid().slice(0, 8), code, text, name, status: 'pending', created: new Date() }));
+    const kind = kindOf(code);
+    let from = 'student', to = req.to === 'teacher' ? 'teacher' : 'friends';
+    if (kind === 'parent') { from = 'parent'; const t = String(req.to || '').replace(/\D/g, ''); to = rows('rooms').some(x => x.code === t && x.owner !== '#admin') ? t : 'all'; }
+    if (kind === 'staff') { from = 'staff'; to = 'all'; }
+    withLock(() => append('messages', { id: 'm' + Utilities.getUuid().slice(0, 8), code, text, name, status: 'pending', created: new Date(), from: from, to: to }));
   },
 
   // 교사용
@@ -302,11 +327,12 @@ const API = {
   adminShow(req) {
     admin(req);
     const ts = {}; rows('teachers').forEach(t => ts[t.id] = t.name);
-    const ms = rows('messages').filter(m => m.status === 'approved');
-    const rooms = rows('rooms').map(r => ({ code: r.code, title: r.title, teacher: ts[r.owner] || '', count: ms.filter(m => m.code === r.code).length }));
+    const sp = withLock(() => specials(true));
+    const all = rows('messages'), ms = all.filter(m => m.status === 'approved');
+    const rooms = rows('rooms').map(r => ({ code: r.code, title: r.title, teacher: r.owner === '#admin' ? '관리자 확인' : (ts[r.owner] || ''), kind: kindOf(r.code), count: ms.filter(m => m.code === r.code).length, pending: all.filter(m => m.code === r.code && m.status === 'pending').length }));
     let settings = {};
     try { settings = JSON.parse(PropertiesService.getScriptProperties().getProperty('SHOW_SETTINGS') || '{}'); } catch (e) {}
-    return { rooms, settings, messages: ms.map(m => ({ id: m.id, code: m.code, text: m.text, name: m.name, status: 'approved' })) };
+    return { rooms, settings, specials: sp, messages: ms.map(msgOut) };
   },
   adminSaveShow(req) {
     admin(req);

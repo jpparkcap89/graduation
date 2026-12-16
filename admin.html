@@ -53,6 +53,26 @@ dialog::backdrop{background:rgba(36,50,74,.35);-webkit-backdrop-filter:blur(4px)
 dialog h2{font-size:20px;margin-bottom:10px}
 .dact{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#24324a;color:#fff;padding:12px 18px;border-radius:16px;box-shadow:var(--shadow);display:none}
+.spg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.sp{background:rgba(255,255,255,.82);border:1px solid rgba(36,50,74,.07);border-radius:22px;padding:16px 18px;box-shadow:0 8px 24px rgba(50,68,110,.08)}
+.sp h3{margin:0;font-size:17px;font-weight:800}
+.sp .code{font-size:34px;font-weight:850;letter-spacing:.12em;color:var(--acc);line-height:1.2;margin:4px 0}
+.sp .lk{color:var(--mute);font-size:12px;overflow-wrap:anywhere;margin:0 0 8px}
+.sp .cnt{font-size:14px;color:var(--mute);margin:0 0 10px}.sp .cnt b{color:var(--ink)}
+.sp .row{display:flex;gap:6px;flex-wrap:wrap}.sp .btn{padding:6px 12px;min-height:38px;font-size:14px}
+#rv{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.rvh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.rvh h3{margin:0;font-size:18px}
+.filt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.filt button{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 4px;min-height:44px;font-size:14px;color:var(--mute);cursor:pointer}
+.filt button[aria-selected=true]{border-color:var(--acc);color:var(--ink)}.filt b{color:var(--acc)}
+.ml{list-style:none;padding:0;margin:8px 0;max-height:460px;overflow:auto}
+.ml li{padding:10px 2px;border-bottom:1px solid var(--line)}
+.ml .tx{display:block}.ml .nm{color:var(--mute);font-size:13px}
+.ml .ac{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}.ml .ac .btn{padding:4px 12px;min-height:34px;font-size:13px}
+.ml .empty{color:var(--mute);text-align:center;padding:24px 0;border:0}
+.bdg{display:inline-block;font-size:12px;font-weight:700;color:#3b63f6;background:#eef2ff;border-radius:999px;padding:1px 9px;margin-bottom:3px}
+#qrBox{display:grid;place-items:center;background:#fff;padding:14px;border-radius:16px}
+.bigc{text-align:center;font-size:48px;font-weight:850;letter-spacing:.14em;color:var(--acc);margin:8px 0 0}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
 @media(max-width:600px){table{font-size:14px}.hide-s{display:none}}
 </style>
@@ -89,6 +109,19 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
       <a class="btn pri" href="./#all" style="text-decoration:none;text-align:center">▶ 전체 상영 열기</a>
     </section>
 
+    <section class="box" style="margin-bottom:22px">
+      <p class="eyebrow">FAMILY · TEACHERS</p>
+      <h2>💐 학부모·선생님 축하</h2>
+      <p class="mute" style="margin:-4px 0 14px">졸업식장이나 가정통신문에 아래 QR·번호를 안내하세요. 들어온 말씀은 <strong>관리자가 확인한 뒤</strong> 전체 상영에 '학부모'·'선생님' 구간으로 나와요.</p>
+      <div class="spg" id="spg"></div>
+      <div id="rv" hidden>
+        <div class="rvh"><h3 id="rvT"></h3><button class="btn" type="button" id="rvX">닫기</button></div>
+        <div class="filt" role="tablist"><button type="button" data-f="pending" aria-selected="true">확인 대기 <b id="nP">0</b></button><button type="button" data-f="approved" aria-selected="false">상영 <b id="nA">0</b></button><button type="button" data-f="rejected" aria-selected="false">제외 <b id="nR">0</b></button></div>
+        <div style="margin:10px 0"><button class="btn" type="button" id="rvAll">대기 말씀 모두 상영</button></div>
+        <ul class="ml" id="ml"></ul>
+      </div>
+    </section>
+
     <section class="box">
       <p class="eyebrow">TEACHERS</p><h2>👩‍🏫 선생님 관리</h2>
       <form class="add" id="addF">
@@ -110,9 +143,9 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
 <div id="toast"></div>
 
 <script src="config.js?v=20261216"></script>
-<script src="loader.js?v=1"></script>
+<script src="loader.js?v=2"></script>
 <script src="menu.js?v=1"></script>
-<script src="help.js?v=1"></script>
+<script src="help.js?v=2"></script>
 <script>
 {
 const $=s=>document.querySelector(s),URL_=(window.GAS_URL||'').trim();
@@ -120,7 +153,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let tok='';try{tok=localStorage.getItem('gradshow-admin')||''}catch(e){}
 async function api(action,data={}){
   if(!URL_)throw new Error('config.js에 GAS_URL을 먼저 넣어 주세요.');
-  const load=window.Loader&&['adminState','adminLogin','adminSetup','adminList','adminShow'].includes(action);if(load)Loader.start();
+  const load=window.Loader&&!api.quiet&&['adminState','adminLogin','adminSetup','adminList','adminShow'].includes(action);if(load)Loader.start();
   let j;try{const r=await fetch(URL_,{method:'POST',body:JSON.stringify({action,token:tok,...data})});j=await r.json()}
   catch(e){throw new Error('서버에 연결하지 못했어요.')}finally{if(load)Loader.end()}
   if(!j.ok){if(/로그인이 필요/.test(j.error||'')&&action!=='adminLogin')out();throw new Error(j.error||'오류가 났어요.')}
@@ -143,11 +176,39 @@ $('#login').onsubmit=async e=>{e.preventDefault();$('#lE').textContent='';
 $('#bOut').onclick=out;
 $('#bPw').onclick=()=>modal('관리자 비밀번호 바꾸기','<label for="f1" class="mute">새 비밀번호 (6자 이상)</label><input id="f1" type="password" minlength="6" required autocomplete="new-password">','바꾸기',async()=>{await api('adminChangePw',{newPw:$('#f1').value});toast('관리자 비밀번호를 바꿨어요.')});
 
-let list=[];
+let list=[],sp={},allR=[],spRooms=[],rvCode='',rvMsgs=[],filt='pending';
+const SPK={parent:['💐 학부모 축하','부모님이 자녀 반 또는 졸업생 모두에게'],staff:['👩‍🏫 선생님 축하','교직원 선생님들의 응원']};
+const link=c=>new URL('write?c='+c,location.href).href;
+function paintSp(){
+  $('#spg').innerHTML=['parent','staff'].filter(k=>sp[k]).map(k=>{const r=spRooms.find(x=>x.code===sp[k])||{};return `<div class="sp"><h3>${SPK[k][0]}</h3><p class="mute" style="margin:0">${SPK[k][1]}</p><div class="code">${esc(sp[k])}</div><p class="lk">${esc(link(sp[k]))}</p><p class="cnt">확인 대기 <b>${r.pending||0}</b> · 상영 <b>${r.count||0}</b></p><div class="row"><button class="btn pri" type="button" data-rv="${esc(sp[k])}" data-t="${SPK[k][0]}">말씀 확인</button><button class="btn" type="button" data-qr="${esc(sp[k])}" data-t="${SPK[k][0]}">QR 크게</button><button class="btn" type="button" data-cp="${esc(sp[k])}">링크 복사</button></div></div>`}).join('');
+}
+$('#spg').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.rv){rvCode=b.dataset.rv;$('#rvT').textContent=b.dataset.t;$('#rv').hidden=false;filt='pending';setF();await loadRv();$('#rv').scrollIntoView({behavior:'smooth',block:'start'})}
+  if(b.dataset.cp){try{await navigator.clipboard.writeText(link(b.dataset.cp));toast('링크를 복사했어요.')}catch(err){toast('복사가 막혔어요. 링크를 직접 선택해 복사해 주세요.')}}
+  if(b.dataset.qr){const c=b.dataset.qr;modal(b.dataset.t,`<p class="mute" style="text-align:center;margin:0 0 10px">📱 카메라로 찍으면 바로 축하 말씀을 쓸 수 있어요</p><div id="qrBox"></div><p class="mute" style="text-align:center;margin:12px 0 0">또는 <b>${esc(link('').replace(/^https?:\/\//,'').replace(/\?c=$/,''))}</b> 에서</p><div class="bigc">${esc(c)}</div>`,'닫기',async()=>{});
+    try{if(!window.QRCode)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});new QRCode($('#qrBox'),{text:link(c),width:260,height:260})}catch(err){$('#qrBox').textContent='QR을 불러오지 못했어요.'}}
+};
+$('#rvX').onclick=()=>{$('#rv').hidden=true;rvCode=''};
+function setF(){document.querySelectorAll('#rv .filt button').forEach(x=>x.setAttribute('aria-selected',x.dataset.f===filt))}
+document.querySelectorAll('#rv .filt button').forEach(b=>b.onclick=()=>{filt=b.dataset.f;setF();paintRv()});
+async function loadRv(){try{rvMsgs=(await api('messages',{code:rvCode})).messages;paintRv()}catch(e){toast(e.message)}}
+function paintRv(){
+  const c=s=>rvMsgs.filter(m=>m.status===s).length;$('#nP').textContent=c('pending');$('#nA').textContent=c('approved');$('#nR').textContent=c('rejected');
+  const L=rvMsgs.filter(m=>m.status===filt);
+  $('#ml').innerHTML=L.length?L.map(m=>`<li data-id="${esc(m.id)}">${m.from==='parent'?`<span class="bdg">${m.to&&m.to!=='all'?esc(((allR.find(r=>r.code===m.to)||{}).title||'반'))+'에게':'졸업생 모두에게'}</span>`:''}<span class="tx">${esc(m.text)}</span>${m.name?`<span class="nm">— ${esc(m.name)}</span>`:''}<div class="ac">${filt!=='approved'?'<button class="btn" data-a="approved">상영</button>':''}${filt!=='rejected'?'<button class="btn" data-a="rejected">제외</button>':''}${filt!=='pending'?'<button class="btn" data-a="pending">대기로</button>':''}<button class="btn" data-a="del">삭제</button></div></li>`).join(''):'<li class="empty">이곳에 해당하는 말씀이 없어요.</li>';
+}
+async function quietLoad(){api.quiet=true;try{await load()}finally{api.quiet=false}}
+async function setSt(ids,st){rvMsgs.forEach(m=>{if(ids.includes(m.id))m.status=st});paintRv();try{await api('setStatus',{code:rvCode,ids,status:st});quietLoad()}catch(e){toast(e.message);loadRv()}}
+$('#ml').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id;
+  if(b.dataset.a==='del')modal('말씀 삭제','<p class="mute">지우면 되돌릴 수 없어요.</p>','삭제',async()=>{await api('deleteMessages',{code:rvCode,ids:[id]});rvMsgs=rvMsgs.filter(m=>m.id!==id);paintRv();quietLoad()});
+  else setSt([id],b.dataset.a)};
+$('#rvAll').onclick=()=>{const ids=rvMsgs.filter(m=>m.status==='pending').map(m=>m.id);if(ids.length)setSt(ids,'approved');else toast('확인 대기 말씀이 없어요.')};
 async function load(){
   try{
     const [a,b]=await Promise.all([api('adminList'),api('adminShow')]);
-    list=a.teachers;$('#nT').textContent=list.length;$('#tot').textContent=b.messages.length;$('#nRooms').textContent=b.rooms.length;paint();
+    list=a.teachers;$('#nT').textContent=list.length;$('#tot').textContent=b.messages.length;$('#nRooms').textContent=b.rooms.filter(r=>r.kind==='class').length;paint();
+    sp=b.specials||{};allR=b.rooms;spRooms=b.rooms.filter(r=>r.kind!=='class');paintSp();
   }catch(e){toast(e.message)}
 }
 function paint(){
