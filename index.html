@@ -35,6 +35,7 @@ header h1 svg{flex:none}
 .btn:hover{border-color:rgba(59,99,246,.35)}
 .btn.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:750;box-shadow:0 10px 24px rgba(59,99,246,.3)}
 .btn.pri:hover{background:var(--acc-h)}
+.qbtn{width:44px;padding:0!important;font-size:18px;font-weight:850!important}
 #authOut,#authIn{display:flex;gap:8px}#authOut[hidden],#authIn[hidden]{display:none}
 select.btn{max-width:220px}
 </style>
@@ -45,6 +46,7 @@ select.btn{max-width:220px}
   <button class="btn" id="bStu">🎓 학생 로그인</button>
   <span id="authOut"><button class="btn" id="bLogin">👩‍🏫 선생님 로그인</button></span>
   <span id="authIn" hidden><button class="btn" id="bAcct"></button></span>
+  <button class="btn qbtn" id="bHelp" type="button" aria-label="사용법" title="사용법">?</button>
   <button class="btn pri" id="goFull">▶ 상영 시작</button>
   </nav>
 </header>
@@ -284,6 +286,7 @@ dialog.wide{width:min(94vw,460px)}
 <script src="config.js?v=20261216"></script>
 <script src="loader.js?v=1"></script>
 <script src="menu.js?v=1"></script>
+<script src="help.js?v=1"></script>
 
 <style>
 /* ---------- scenes ---------- */
@@ -630,6 +633,7 @@ async function loadRooms(keep){
   if(!rooms.length&&!keep)setTimeout(newRoom,300);
 }
 $('#bNew').onclick=()=>newRoom();
+$('#bHelp').onclick=()=>Help.open('teacher');
 /* 학생 로그인: 학급 번호 4자리를 확인하고 학생 입력 화면으로 보냅니다 */
 $('#bStu').onclick=()=>modal('학생 로그인',`<p>선생님이 알려 준 <b>학급 번호 4자리</b>를 입력해요.</p><input id="fC" class="code4" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off" aria-label="학급 번호 4자리">`,'들어가기',async()=>{
   const c=v('fC').replace(/\D/g,'');if(c.length!==4)throw new Error('숫자 4자리를 입력해 주세요.');

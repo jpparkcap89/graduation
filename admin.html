@@ -64,6 +64,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
   <a class="btn" href="./" style="text-decoration:none">🎬 상영 화면</a>
   <button class="btn" id="bPw" hidden>🔑 관리자 비밀번호 바꾸기</button>
   <button class="btn" id="bOut" hidden>로그아웃</button>
+  <button class="btn" id="bHelp" type="button" aria-label="사용법" title="사용법" style="width:44px;padding:0;font-size:18px;font-weight:850">?</button>
   </nav>
 </header>
 <main>
@@ -111,6 +112,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 30px}
 <script src="config.js?v=20261216"></script>
 <script src="loader.js?v=1"></script>
 <script src="menu.js?v=1"></script>
+<script src="help.js?v=1"></script>
 <script>
 {
 const $=s=>document.querySelector(s),URL_=(window.GAS_URL||'').trim();
@@ -159,6 +161,7 @@ $('#tb').onclick=e=>{
   if(b.dataset.a==='pw')modal(`${t.name} 비밀번호 초기화`,'<label for="f1" class="mute">새 비밀번호 (4자 이상)</label><input id="f1" minlength="4" required>','초기화',async()=>{await api('adminResetPw',{id,pw:$('#f1').value});toast('비밀번호를 바꿨어요. 선생님께 알려 주세요.')});
   if(b.dataset.a==='del')modal(`${t.name} 삭제`,`<p class="mute">이 선생님의 학급 ${t.rooms}개와 문구가 모두 지워지고 되돌릴 수 없어요.</p>`,'삭제',async()=>{await api('adminDeleteTeacher',{id});list=list.filter(x=>x.id!==id);paint();load()});
 };
+$('#bHelp').onclick=()=>Help.open('teacher',{only:true});
 ui();
 }
 </script>
