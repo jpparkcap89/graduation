@@ -224,6 +224,10 @@ dialog.wide{width:min(94vw,460px)}
     <ul class="ml" id="al"></ul>
     <label class="u433-row u433-sw-row">이름 옆에 학급 이름도 보이기<input class="u433-in" type="checkbox" role="switch" id="aClass"><span class="u433-sw" aria-hidden="true"></span></label>
    </div>
+   <div id="noRoom" hidden>
+    <p class="hint">아직 만든 반이 없어요. 반을 만들면 학급 번호와 QR이 생기고, 그 반 학생들의 문구만 이곳에 모여요.</p>
+    <button class="btn pri" id="bNew" type="button">＋ 새 반 만들기</button>
+   </div>
    <div id="localText">
     <p class="hint">한 줄에 문구 하나씩 적어요. 보낸 사람을 함께 띄우려면 끝에 <b>- 이름</b>을 붙이세요. 구글 설문지 응답 시트의 문구 열을 복사해 그대로 붙여 넣어도 돼요.</p>
     <textarea id="txt" spellcheck="false"></textarea>
@@ -354,7 +358,11 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('gradshow-v1')||'{}'))}catch
 const RKEYS=['scene','mix','shuffle','per','dur','font','size','useOpen','openT','openS','useEnd','endT'];
 let room=null,msgList=[],rsT,allMode=false,adminTok='',allSel=new Set(),allRooms=[],showClass=false;
 const save=()=>{try{localStorage.setItem('gradshow-v1',JSON.stringify(S))}catch(e){}
-  if(room){clearTimeout(rsT);rsT=setTimeout(()=>{const st={};RKEYS.forEach(k=>st[k]=S[k]);if(allMode){st.sel=[...allSel];st.showClass=showClass;api('adminSaveShow',{settings:st}).catch(()=>{})}else{room.settings=st;api('updateRoom',{code:room.code,settings:st}).catch(()=>{})}},1500)}};
+  if(room){clearTimeout(rsT);const r=room,st={};RKEYS.forEach(k=>st[k]=Array.isArray(S[k])?[...S[k]]:S[k]);
+    if(allMode){st.sel=[...allSel];st.showClass=showClass;pendSave=()=>api('adminSaveShow',{settings:st}).catch(()=>{})}
+    else{r.settings=st;pendSave=()=>api('updateRoom',{code:r.code,settings:st}).catch(()=>{})}
+    rsT=setTimeout(flushSave,1500)}};
+let pendSave=null;function flushSave(){clearTimeout(rsT);if(pendSave){const f=pendSave;pendSave=null;f()}}
 
 /* ---------- tabs ---------- */
 /* Lucian #416: 손잡이의 앞쪽 끝이 먼저, 뒤쪽 끝이 늦게 따라와 젤리처럼 늘어납니다 */
@@ -422,7 +430,7 @@ $('#bgm').onchange=e=>{const f=e.target.files[0];if(f){aud.src=URL.createObjectU
 /* ---------- playlist ---------- */
 let list=[],idx=0,total=0;
 function build(){
-  let ms=room?msgList.filter(m=>m.status==='approved'&&(!allMode||allSel.has(m.code))).map(m=>{const r=allMode&&showClass&&allRooms.find(x=>x.code===m.code);return{t:m.text,by:[m.name,r&&r.title].filter(Boolean).join(' · ')}}):lines().map(l=>{const k=l.lastIndexOf(' - ');return k>0?{t:l.slice(0,k).trim(),by:l.slice(k+3).trim()}:{t:l,by:''}});
+  let ms=(auth&&!room&&!allMode)?[]:room?msgList.filter(m=>m.status==='approved'&&(!allMode||allSel.has(m.code))).map(m=>{const r=allMode&&showClass&&allRooms.find(x=>x.code===m.code);return{t:m.text,by:[m.name,r&&r.title].filter(Boolean).join(' · ')}}):lines().map(l=>{const k=l.lastIndexOf(' - ');return k>0?{t:l.slice(0,k).trim(),by:l.slice(k+3).trim()}:{t:l,by:''}});
   if(S.shuffle)ms=ms.map(m=>[Math.random(),m]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
   total=ms.length;list=[];
   const pool=S.scene.slice();let last='';
@@ -574,12 +582,13 @@ function authUI(){
   $('#allText').hidden=true;
   $('#authOut').hidden=!!auth;$('#authIn').hidden=!auth;$('#roomSel').hidden=!auth;
   if(auth)$('#bAcct').textContent=auth.name+' 선생님';
-  $('#roomText').hidden=!room;$('#localText').hidden=!!room;
+  $('#roomText').hidden=!room;$('#localText').hidden=!!auth;$('#noRoom').hidden=!(auth&&!room);
 }
 function setAuth(a){auth=a;try{localStorage.setItem('gradshow-auth',JSON.stringify(a))}catch(e){}authUI();loadRooms()}
 function logout(silent){
   if(auth&&!silent)api('logout').catch(()=>{});
-  auth=null;room=null;msgList=[];try{localStorage.removeItem('gradshow-auth')}catch(e){}
+  flushSave();auth=null;room=null;msgList=[];try{localStorage.removeItem('gradshow-auth')}catch(e){}
+  if(local){Object.assign(S,local);local=null;SYNC.forEach(f=>f());paintThumbs()}
   authUI();build();show(0,true);if(silent)toast('로그인 시간이 지나 다시 로그인해야 해요.');
 }
 $('#bLogin').onclick=async()=>{
@@ -600,20 +609,27 @@ async function loadRooms(keep){
   if(!auth)return;
   try{rooms=(await api('rooms')).rooms}catch(e){toast(e.message);return}
   const sel=$('#roomSel');
-  sel.innerHTML='<option value="">예시 문구로 미리보기</option>'+rooms.map(r=>`<option value="${esc(r.code)}">${esc(r.title)}${r.pending?` · 대기 ${r.pending}`:''}</option>`).join('')+'<option value="+">＋ 새 반 만들기</option>';
-  let want=keep||'';try{want=want||localStorage.getItem('gradshow-room')||''}catch(e){}
+  sel.innerHTML=(rooms.length?'':'<option value="" disabled>반을 만들어 주세요</option>')+rooms.map(r=>`<option value="${esc(r.code)}">${esc(r.title)}${r.pending?` · 대기 ${r.pending}`:''}</option>`).join('')+'<option value="+">＋ 새 반 만들기</option>';
+  let want=keep||'';try{want=want||localStorage.getItem('gradshow-room-'+auth.id)||''}catch(e){}
   if(!rooms.some(r=>r.code===want))want=rooms[0]?rooms[0].code:'';
   sel.value=want;openRoom(want);
+  if(!rooms.length&&!keep)setTimeout(newRoom,300);
 }
+$('#bNew').onclick=()=>newRoom();
 $('#roomSel').onchange=e=>{const c=e.target.value;if(c==='+'){e.target.value=room?room.code:'';newRoom()}else openRoom(c)};
 function newRoom(){modal('새 반 만들기','<label for="fT">반 이름</label><input id="fT" required maxlength="40" placeholder="예: 6학년 2반 졸업 축하">','만들기',async()=>{const r=(await api('createRoom',{title:v('fT')})).room;rooms.push(r);await loadRooms(r.code);selTab(1);setTimeout(()=>$('#bQR').click(),250)})}
 let local=null;
 async function openRoom(code){
-  try{localStorage.setItem('gradshow-room',code)}catch(e){}
-  if(!code){room=null;msgList=[];if(local){Object.assign(S,local);local=null;SYNC.forEach(f=>f());paintThumbs()}authUI();build();show(0,true);return}
+  flushSave();
   if(!local){local={};RKEYS.forEach(k=>local[k]=S[k])}
+  msgList=[];filt='pending';document.querySelectorAll('.filt button').forEach(x=>x.setAttribute('aria-selected',x.dataset.f==='pending'));
+  if(!code){room=null;authUI();build();show(0,true);return}
+  try{localStorage.setItem('gradshow-room-'+auth.id,code)}catch(e){}
   room=rooms.find(r=>r.code===code)||{code};
-  Object.assign(S,local,room.settings||{});SYNC.forEach(f=>f());paintThumbs();
+  /* 반마다 따로: 기본값에서 시작해 그 반에 저장된 설정만 덮어씁니다 (다른 반 설정이 넘어오지 않게) */
+  const base={};RKEYS.forEach(k=>base[k]=Array.isArray(D[k])?[...D[k]]:D[k]);
+  Object.assign(S,base,room.settings||{});SYNC.forEach(f=>f());paintThumbs();
+  $('#ml').innerHTML='<li class="empty">불러오는 중…</li>';['#nP','#nA','#nR'].forEach(i=>$(i).textContent='0');
   const link=new URL('write?c='+code,location.href).href;
   $('#rCode').textContent=code;$('#rLink').textContent=link;$('#rOpen').checked=room.open!==false;
   authUI();await refresh(true);
