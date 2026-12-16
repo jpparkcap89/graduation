@@ -2,7 +2,7 @@
  * 졸업 메시지 상영회 — 백엔드 (Google Apps Script + Google Sheets)
  *
  * 설치
- * 1) 새 구글 시트를 만들고 [확장 프로그램] > [Apps Script]를 엽니다.
+ * 1) 구글 시트를 만들고 Apps Script 프로젝트를 엽니다. (시트에 붙은 스크립트가 아니면 SHEET_ID에 시트 ID를 넣습니다)
  * 2) 이 파일 내용을 Code.gs에 붙여 넣고 저장합니다.
  * 3) 아래 ADMIN_FIRST_PW 를 원하는 관리자 비밀번호로 바꾼 뒤, 함수 목록에서 setup 을 한 번 실행해 권한을 허용합니다.
  *    (teachers / rooms / messages 시트가 만들어지고 관리자 비밀번호가 저장됩니다. 실행 후 ADMIN_FIRST_PW 는 지워도 됩니다)
@@ -16,11 +16,12 @@ const SHEETS = {
   rooms: ['code', 'title', 'owner', 'open', 'settings', 'created'],
   messages: ['id', 'code', 'text', 'name', 'status', 'created']
 };
+const SHEET_ID = '1VuJFchIBxnsJPciYmi3QGw0tyLr37iURQ0Bx4D8vhKI'; // 졸업식 메시지 시트
 const ADMIN_FIRST_PW = '여기에-관리자-비밀번호';
 const MAX_TEXT = 80, MAX_NAME = 20, TOKEN_SEC = 21600; // 토큰 6시간
 
 function setup() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = book();
   Object.keys(SHEETS).forEach(n => {
     let sh = ss.getSheetByName(n);
     if (!sh) sh = ss.insertSheet(n);
@@ -57,7 +58,8 @@ function out(o) {
 }
 
 /* ---------- 시트 도우미 ---------- */
-function sheet(n) { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(n); }
+function book() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet(); }
+function sheet(n) { return book().getSheetByName(n); }
 function rows(n) {
   const sh = sheet(n), v = sh.getDataRange().getValues(), h = v.shift();
   return v.map((r, i) => { const o = { _row: i + 2 }; h.forEach((k, j) => o[k] = (k === 'id' || k === 'code' || k === 'owner' || k === 'text' || k === 'name') ? String(r[j]) : r[j]); return o; });
