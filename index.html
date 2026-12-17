@@ -424,12 +424,12 @@ dialog.wide{width:min(94vw,460px)}
 .rh .lv i{width:.75em;height:.75em;border-radius:50%;background:#ffb020;box-shadow:0 0 .6em #ffb020;animation:lvPulse 1.6s ease-in-out infinite}
 @keyframes lvPulse{50%{opacity:.35}}
 /* 떠오르는 메시지: 유리 알약이 깊이(크기·밝기·흐림)를 달리하며 천천히 둥둥 */
-.rm{position:absolute;top:100%;left:var(--x);z-index:var(--z);transform:translate(-50%,0);animation:rmUp var(--d) linear var(--dl,0s) both}
-.rm>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:.5em;width:max-content;max-width:40cqw;padding:.55em 1.15em;border-radius:1.5em;background:rgba(255,255,255,.88);color:#24324a;border:1px solid rgba(255,255,255,.95);box-shadow:0 .5cqw 1.8cqw rgba(30,40,80,.22);line-height:1.35;text-align:center;text-shadow:none;opacity:var(--o);filter:blur(var(--b));animation:rmSway var(--sd) ease-in-out infinite alternate}
-.rise.dk .rm>div{background:rgba(18,24,42,.58);color:#fff;border-color:rgba(255,255,255,.22);box-shadow:0 .5cqw 1.8cqw rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.rm{will-change:transform;backface-visibility:hidden;-webkit-font-smoothing:antialiased;position:absolute;top:100%;left:var(--x);z-index:var(--z);transform:translate(-50%,0);animation:rmUp var(--d) linear var(--dl,0s) both}
+.rm>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:.5em;width:max-content;max-width:40cqw;padding:.55em 1.15em;border-radius:1.5em;background:rgba(255,255,255,.88);color:#24324a;border:1px solid rgba(255,255,255,.95);box-shadow:0 .5cqw 1.8cqw rgba(30,40,80,.22);line-height:1.35;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-shadow:none;opacity:var(--o);animation:rmSway var(--sd) ease-in-out infinite alternate}
+.rise.dk .rm>div{background:rgba(18,24,42,.82);color:#fff;border-color:rgba(255,255,255,.22);box-shadow:0 .5cqw 1.8cqw rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .rm .by{font-size:.7em;opacity:.7;white-space:nowrap}
 /* 실시간 라이브(현장 QR 켬): 흐린 배경 위로 작은 유리 알약이 촘촘히 줄지어 올라가요 */
-.stage.live .rm>div{column-gap:.45em;max-width:30cqw;padding:.5em 1.05em;border-radius:999px;background:rgba(255,255,255,.17);color:#fff;border:1px solid rgba(255,255,255,.38);box-shadow:0 .4cqw 1.4cqw rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.35);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);text-shadow:0 1px 3px rgba(0,0,0,.35);animation-name:rmDrift}
+.stage.live .rm>div{column-gap:.45em;max-width:30cqw;padding:.5em 1.05em;border-radius:999px;background:rgba(30,34,52,.42);color:#fff;border:1px solid rgba(255,255,255,.34);box-shadow:0 .4cqw 1.4cqw rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.35);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);text-shadow:0 1px 3px rgba(0,0,0,.35);animation-name:rmDrift}
 .stage.live .rm .by{opacity:.78}
 .stage.live .rm{animation-name:rmFlow}
 .stage.live .rm.new>div{background:rgba(255,214,120,.92);color:#3a2a10;text-shadow:none;border:2px solid #ffe7a8;box-shadow:0 0 0 .5cqw rgba(255,207,112,.3),0 1cqw 3cqw rgba(0,0,0,.3)}
@@ -670,7 +670,7 @@ function riseSet(id,force){
   msgs.style.color=sc.ink==='multi'?'#3a2a2a':sc.ink;msgs.style.textShadow=sc.sh||'none';msgs.classList.toggle('dk',DARK.includes(sc.id));
   return sc;
 }
-const RISE=()=>S.mode==='rise'||qrOn(),LIVE=()=>qrOn(),riseDur=()=>S.dur*(LIVE()?2.6:2.3),riseCap=()=>LIVE()?Math.max(14,S.per*5):Math.max(4,S.per*2),riseMin=()=>LIVE()?6:1;let riseXs=[];
+const RISE=()=>S.mode==='rise'||qrOn(),LIVE=()=>qrOn(),riseDur=()=>S.dur*(LIVE()?2.6:2.3),riseCap=()=>LIVE()?Math.max(14,S.per*5):Math.max(4,Math.round(S.per*1.5)),riseMin=()=>LIVE()?6:1;let riseXs=[];
 function riseStart(){
   $('#stage').classList.toggle('live',LIVE());riseI=0;riseBlk={};riseLast=performance.now();emoLast=0;riseXs=[];riseScene='';msgs.className='rise'+(playing?'':' paused');msgs.innerHTML='';
   riseSet(riseScene_(0),true);
@@ -693,14 +693,14 @@ function riseSpawn(delay){
 function riseFloat(m,sc,delay,isNew){
   const A=sc.area,lo=(A&&A.length>2?A[2]:.06),hi=qrOn()?Math.min(.72,(A&&A.length>2?A[3]:.94)):(A&&A.length>2?A[3]:.94);
   /* 바로 위 두 줄과 겹치지 않는 자리 중에서 무작위로 고릅니다 */
-  let x=.5,best=-1;for(let t=0;t<24;t++){const c=lo+.09+Math.random()*Math.max(.02,hi-lo-.18),L=riseXs.length,d1=L?Math.abs(riseXs[L-1]-c):1,d2=L>1?Math.abs(riseXs[L-2]-c):1;if(LIVE()&&d1>=.24&&d2>=.14){x=c;break}const dd=Math.min(d1,d2*1.7);if(dd>best){best=dd;x=c}}
+  let x=.5,best=-1;for(let t=0;t<24;t++){const c=lo+.09+Math.random()*Math.max(.02,hi-lo-.18),L=riseXs.length,d1=L?Math.abs(riseXs[L-1]-c):1,d2=L>1?Math.abs(riseXs[L-2]-c):1;if(d1>=.24&&d2>=.14){x=c;break}const dd=Math.min(d1,d2*1.7);if(dd>best){best=dd;x=c}}
   riseXs.push(x);if(riseXs.length>2)riseXs.shift();
   const lv=LIVE(),z=isNew?1:Math.random(),near=isNew?(lv?1.2:1.25):lv?.86+z*.24:.78+z*.4;
   const font=S.font==='auto'?'"Pretendard Variable",Pretendard,sans-serif;font-weight:700':`"${S.font}",cursive`;
   const fs=(S.font==='auto'?1:(FSCALE[S.font]||1))*S.size*near*(m.t.length>40?.88:1);
   const d=riseDur();
   const el=document.createElement('div');el.className='rm';
-  el.style.cssText=`--x:${(x*100).toFixed(1)}%;--d:${d.toFixed(1)}s;--dl:${(delay||0).toFixed(1)}s;--sd:${(3+Math.random()*3).toFixed(1)}s;--z:${(z*10|0)+1};--o:${(lv?.78+z*.22:.62+z*.38).toFixed(2)};--b:${((1-z)*(lv?.6:1.4)).toFixed(1)}px;font-size:${((lv?1.55:2.2)*fs).toFixed(2)}cqw;font-family:${font}`;
+  el.style.cssText=`--x:${(x*100).toFixed(1)}%;--d:${d.toFixed(1)}s;--dl:${(delay||0).toFixed(1)}s;--sd:${(3+Math.random()*3).toFixed(1)}s;--z:${(z*10|0)+1};--o:${(lv?.9+z*.1:.92+z*.08).toFixed(2)};font-size:${((lv?1.55:2.2)*fs).toFixed(2)}cqw;font-family:${font}`;
   el.innerHTML=`<div><span>${esc(m.t)}</span>${m.by?`<span class="by">— ${esc(m.by)}</span>`:''}</div>`;
   if(isNew){el.classList.add('new');el.style.setProperty('--z',20);el.firstChild.insertAdjacentHTML('afterbegin','<span class="badge">NEW</span>')}
   el.addEventListener('animationend',e=>{if(e.target===el)el.remove()});msgs.appendChild(el);
