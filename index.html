@@ -455,7 +455,11 @@ dialog.wide{width:min(94vw,460px)}
 .stage.live>.bg,.stage.live>.bg-out{filter:blur(1.1cqw) brightness(.46) saturate(1.2);inset:-3cqw}
 .stage.live #msgs.rise{color:#fff!important;text-shadow:0 1px 4px rgba(0,0,0,.4)!important}
 .rm.new>div{background:linear-gradient(135deg,#fff,#fff6dc);color:#24324a;text-shadow:none;border:2px solid #ffcf70;box-shadow:0 0 0 .5cqw rgba(255,207,112,.35),0 1cqw 3cqw rgba(30,40,80,.28)}
-.rm .badge{font-size:.6em;font-weight:850;color:#fff;background:#ff7a59;border-radius:999px;padding:.1em .6em;animation:lvPulse 1.2s ease-in-out infinite}
+.rm.new>div{animation:rmSway var(--sd) ease-in-out infinite alternate,nblink .7s ease-in-out infinite}
+.stage.live .rm.new>div{animation:rmDrift var(--sd) ease-in-out infinite alternate,nblink .7s ease-in-out infinite}
+@keyframes nblink{0%,100%{box-shadow:0 0 0 .3cqw rgba(255,207,112,.35),0 .8cqw 2.4cqw rgba(30,40,80,.25);filter:brightness(1)}50%{box-shadow:0 0 0 .9cqw rgba(255,190,60,.75),0 0 3cqw 1cqw rgba(255,210,90,.85);filter:brightness(1.12)}}
+@keyframes nbadge{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.18);opacity:.55}}
+.rm .badge{font-size:.6em;font-weight:850;color:#fff;background:#ff7a59;border-radius:999px;padding:.1em .6em;animation:nbadge .7s ease-in-out infinite}
 .rise-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;z-index:25;font-family:"Pretendard Variable",Pretendard,sans-serif;font-weight:750;font-size:2.4cqw;line-height:1.5;pointer-events:none}
 .stage.qr-on .rise-empty{padding-right:20cqw}
 
@@ -644,7 +648,7 @@ let list=[],idx=0,total=0;
 function build(){
   const grpOf=m=>m.from==='guest'?(m.to==='thanks'?'gthanks':'cheer'):m.to==='teacher'?'thanks':m.to==='parent'?'parents':'friends';
   const byOf=m=>{if(!allMode||!showClass)return m.name||'';const r=allRooms.find(x=>x.code===m.code);return[m.name,r&&r.kind==='class'?r.title:''].filter(Boolean).join(' · ')};
-  let ms=(auth&&!room&&!allMode)?[]:room?msgList.filter(m=>m.status==='approved'&&(!allMode||allSel.has(m.code))).map(m=>({t:m.text,by:byOf(m),g:grpOf(m)})):lines().map(l=>{const k=l.lastIndexOf(' - ');return k>0?{t:l.slice(0,k).trim(),by:l.slice(k+3).trim(),g:'friends'}:{t:l,by:'',g:'friends'}});
+  let ms=(auth&&!room&&!allMode)?[]:room?msgList.filter(m=>m.status==='approved'&&(!allMode||allSel.has(m.code))).map(m=>({id:m.id,t:m.text,by:byOf(m),g:grpOf(m)})):lines().map(l=>{const k=l.lastIndexOf(' - ');return k>0?{t:l.slice(0,k).trim(),by:l.slice(k+3).trim(),g:'friends'}:{t:l,by:'',g:'friends'}});
   if(S.shuffle)ms=ms.map(m=>[Math.random(),m]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
   riseMs=ms;total=ms.length;list=[];
   const pool=S.scene.slice();let last='';
@@ -689,7 +693,7 @@ function swapBg(id){
     bg.className='bg s-'+id;void bg.offsetWidth;bg.classList.add('bg-in');
   }else bg.className='bg s-'+id+(old?'':' fade');
 }
-let riseNew=[],riseMs=[],riseI=0,riseLast=0,emoLast=0,riseScene='';
+const riseNewLeft={};let riseNew=[],riseMs=[],riseI=0,riseLast=0,emoLast=0,riseScene='';
 const EMO={friends:['🎓','🌸','😊','💙','✨','🤝','🌈'],thanks:['🍎','💐','🙏','💌','🌷'],cheer:['🎉','👏','🌟','💐','🥳'],gthanks:['🙏','💖','🌷','💌']};
 const DARK=['chalk','chalk2'];
 let riseBlk={};
@@ -714,17 +718,19 @@ function riseStart(){
   if(!riseMs.length)msgs.insertAdjacentHTML('beforeend',`<div class="rise-empty">${qrOn()?'📱 오른쪽 위 QR을 찍고<br>첫 메시지를 남겨 주세요! 💌':'아직 상영할 메시지가 없어요.'}</div>`);
 }
 function riseSpawn(delay){
-  if(!delay&&riseNew.length){const n=riseNew.shift();riseFloat({t:n.text,by:n.name||'',g:n.from==='guest'?(n.to==='thanks'?'gthanks':'cheer'):n.to==='teacher'?'thanks':n.to==='parent'?'parents':'friends'},riseSet(riseScene_(riseI)),0,true);return}
+  if(!delay&&riseNew.length){const n=riseNew.shift();riseNewLeft[n.id]=1;riseFloat({t:n.text,by:n.name||'',g:n.from==='guest'?(n.to==='thanks'?'gthanks':'cheer'):n.to==='teacher'?'thanks':n.to==='parent'?'parents':'friends'},riseSet(riseScene_(riseI)),0,true);return}
   if(!riseMs.length)return;
   if(riseI>0&&riseI%riseMs.length===0&&S.shuffle)build();
   const m=riseMs[riseI%riseMs.length],sc=riseSet(riseScene_(riseI));
-  riseFloat(m,sc,delay,false);
+  const nw=!delay&&riseNewLeft[m.id]>0;if(nw)riseNewLeft[m.id]--;riseFloat(m,sc,delay,nw);
   riseI++;$('#count').textContent=`${Math.min(riseI,total)} / ${total}`;
 }
 /* 메시지 알약 하나를 띄웁니다. 바로 앞 메시지들과 가장 멀리 떨어진 자리를 골라 겹치지 않게 해요 */
 /* 메시지 종류에 맞는 이모티콘을 1~2개 골라 메시지 알약에 붙여요 */
 const EMOS={thanks:['🙏','💐','🌷','💝','🌸'],cheer:['🎉','🎊','🎓','✨','🥳','👏'],teacher:['🍎','💐','🙏','🌷'],parent:['💝','🌹','🥰','💐'],friends:['😊','💖','🎓','✨','🥰','👍']};
 function emoFor(k){const p=EMOS[k]||EMOS.friends,a=p[Math.random()*p.length|0];let h=`<i class="em" aria-hidden="true">${a}</i>`;if(Math.random()<.45){let b;do b=p[Math.random()*p.length|0];while(b===a&&p.length>1);h+=`<i class="em r" aria-hidden="true">${b}</i>`}return h}
+/* 겹침 막기: 같은 속도로 올라가니, 맨 아래 메시지가 바닥에서 올라간 뒤에만 새 메시지를 띄워요 */
+function riseRoom(){const mb=msgs.getBoundingClientRect().bottom,gap=msgs.clientHeight*.02;let low=-1e9;msgs.querySelectorAll('.rm>div').forEach(d=>{const b=d.getBoundingClientRect().bottom;if(b>low)low=b});return low<mb-gap}
 function riseFloat(m,sc,delay,isNew){
   const A=sc.area,lo=(A&&A.length>2?A[2]:.06),hi=qrOn()?Math.min(.72,(A&&A.length>2?A[3]:.94)):(A&&A.length>2?A[3]:.94);
   /* 바로 위 두 줄과 겹치지 않는 자리 중에서 무작위로 고릅니다 */
@@ -834,7 +840,7 @@ function setPlay(p){playing=p;msgs.classList.toggle('paused',RISE()&&!p);$('#bPl
 function next(){if(idx<list.length-1){msgs.classList.add('out');setTimeout(()=>show(idx+1),700)}else if(S.loop||qrOn()){msgs.classList.add('out');setTimeout(()=>{build();show(0)},700)}else setPlay(false)}
 function tick(now){
   if(RISE()){
-    if(playing){const gap=riseDur()/Math.min(riseCap(),Math.max(riseMin(),riseMs.length))*1000;if(now-riseLast>gap){riseLast=now;riseSpawn()}}
+    if(playing){const gap=riseDur()/Math.min(riseCap(),Math.max(riseMin(),riseMs.length))*1000;if((now-riseLast>gap||(riseNew.length&&now-riseLast>600))&&riseRoom()){riseLast=now;riseSpawn()}}
     $('#prog').style.width=(riseMs.length?((riseI%riseMs.length)/riseMs.length*100):0)+'%';requestAnimationFrame(tick);return}
   if(playing){elapsed=(now-t0)/1000;if(elapsed>=dur(list[idx])&&!msgs.classList.contains('out'))next()}
   const before=list.slice(0,idx).reduce((a,s)=>a+dur(s),0),all=list.reduce((a,s)=>a+dur(s),0)||1;
