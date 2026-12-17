@@ -164,6 +164,9 @@ aside{padding:14px 22px 26px}
 .th .tv{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;container-type:inline-size;border:2px solid transparent;outline:1px solid #e3e8f4}
 .th .tv .bg{position:absolute;inset:0}
 .th[aria-pressed=true] .tv{border-color:var(--acc)}
+.opn{position:relative;padding-left:30px;margin-bottom:4px}
+.opn>b{position:absolute;left:0;top:8px;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;display:grid;place-items:center}
+.opn .f{margin-bottom:6px}
 .f .lb{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
 .effs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .effs button{min-height:40px;padding:6px 4px;border-radius:12px;border:1.5px solid var(--line,#dfe5f2);background:rgba(255,255,255,.8);font:inherit;font-size:13px;font-weight:650;color:inherit;cursor:pointer;transition:.15s}
@@ -299,8 +302,13 @@ dialog.wide{width:min(94vw,460px)}
     <div class="f"><label for="size">글자 크기 <output id="sizeO"></output></label><input type="range" id="size" min="0.7" max="1.5" step="0.05" value="1"></div>
     <fieldset><legend>여는 화면 · 닫는 화면</legend>
       <label class="u433-row u433-sw-row">처음에 제목 화면 보이기<input class="u433-in" type="checkbox" role="switch" id="useOpen" checked><span class="u433-sw" aria-hidden="true"></span></label>
-      <div class="f"><input type="text" id="openT" aria-label="제목" value="졸업을 축하합니다"></div>
-      <div class="f"><input type="text" id="openS" aria-label="부제목" value="6학년 친구들에게 보내는 마음"></div>
+      <p class="hint" style="margin:0 0 8px">여는 화면은 3장까지 차례로 보여 줘요. 제목을 비워 두면 그 화면은 건너뛰어요.</p>
+      <div class="opn"><b>1</b><div class="f"><input type="text" id="openT" aria-label="여는 화면 1 제목" placeholder="예: 제4회 율포초등학교 졸업식" value="졸업을 축하합니다"></div>
+      <div class="f"><input type="text" id="openS" aria-label="여는 화면 1 작은 글씨" placeholder="작은 글씨 (선택)" value="6학년 친구들에게 보내는 마음"></div></div>
+      <div class="opn"><b>2</b><div class="f"><input type="text" id="openT2" aria-label="여는 화면 2 제목" placeholder="예: 6학년 친구들아, 졸업을 축하해!"></div>
+      <div class="f"><input type="text" id="openS2" aria-label="여는 화면 2 작은 글씨" placeholder="작은 글씨 (선택)"></div></div>
+      <div class="opn"><b>3</b><div class="f"><input type="text" id="openT3" aria-label="여는 화면 3 제목" placeholder="예: 친구들이 남긴 마음을 함께 볼까요?"></div>
+      <div class="f"><input type="text" id="openS3" aria-label="여는 화면 3 작은 글씨" placeholder="작은 글씨 (선택)"></div></div>
       <label class="u433-row u433-sw-row">마지막에 맺음 화면 보이기<input class="u433-in" type="checkbox" role="switch" id="useEnd" checked><span class="u433-sw" aria-hidden="true"></span></label>
       <div class="f"><input type="text" id="endT" aria-label="맺음 문구" value="고마웠어, 그리고 늘 응원할게"></div>
     </fieldset>
@@ -457,7 +465,7 @@ dialog.wide{width:min(94vw,460px)}
 .re{position:absolute;top:100%;left:var(--x);font-size:var(--s);z-index:var(--z);filter:blur(var(--b)) drop-shadow(0 .5cqw .8cqw rgba(0,0,0,.18));animation:reUp var(--d) linear forwards;pointer-events:none}
 @keyframes reUp{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:var(--o)}85%{opacity:var(--o)}100%{transform:translate(var(--sw),-75cqw) rotate(var(--rt));opacity:0}}
 #msgs.paused *{animation-play-state:paused!important}
-.card{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:6cqw}
+.card{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:6cqw;word-break:keep-all;overflow-wrap:anywhere}
 .card .t{font-size:7cqw;line-height:1.15}
 .card .s{font-size:2.8cqw;margin-top:2cqw;opacity:.85}
 .card .t,.card .s{opacity:0;animation:rise 1.4s ease forwards}
@@ -505,10 +513,10 @@ const SAMPLE=`매일 나누던 아침 인사가 참 반가웠어. - 지우
 다음에 만나면 꼭 먼저 인사할게.
 교실 창밖으로 보던 노을이 그리울 거야.`;
 
-const D={eff:['write'],scene:['chalk'],mix:false,bgm:true,bgmTrack:'spring',loop:true,mode:'slide',sections:true,liveQR:false,text:SAMPLE,shuffle:true,per:4,dur:9,font:'auto',size:1,useOpen:true,openT:'졸업을 축하합니다',openS:'6학년 친구들에게 보내는 마음',useEnd:true,endT:'고마웠어, 그리고 늘 응원할게',vol:.6};
+const D={eff:['write'],scene:['chalk'],mix:false,bgm:true,bgmTrack:'spring',loop:true,mode:'slide',sections:true,liveQR:false,text:SAMPLE,shuffle:true,per:4,dur:9,font:'auto',size:1,useOpen:true,openT:'졸업을 축하합니다',openS:'6학년 친구들에게 보내는 마음',openT2:'',openS2:'',openT3:'',openS3:'',useEnd:true,endT:'고마웠어, 그리고 늘 응원할게',vol:.6};
 let S={...D};
 try{Object.assign(S,JSON.parse(localStorage.getItem('gradshow-v1')||'{}'))}catch(e){}
-const RKEYS=['eff','loop','bgm','bgmTrack','mode','liveQR','sections','scene','mix','shuffle','per','dur','font','size','useOpen','openT','openS','useEnd','endT'];
+const RKEYS=['eff','loop','bgm','bgmTrack','mode','liveQR','sections','scene','mix','shuffle','per','dur','font','size','useOpen','openT','openS','openT2','openS2','openT3','openS3','useEnd','endT'];
 let room=null,msgList=[],rsT,allMode=false,guestOnly=false,adminTok='',allSel=new Set(),allRooms=[],showClass=false;
 const save=()=>{try{localStorage.setItem('gradshow-v1',JSON.stringify(S))}catch(e){}
   if(room){clearTimeout(rsT);const r=room,st={};RKEYS.forEach(k=>st[k]=Array.isArray(S[k])?[...S[k]]:S[k]);
@@ -601,7 +609,7 @@ const effSet=L=>{S.eff=L;effSync();if(S.mode==='rise')S.mode='slide';SYNC.forEac
 $('#effs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const L=effList(),k=b.dataset.e,on=L.includes(k);
   if(on&&L.length===1){toast('적어도 한 가지는 골라 주세요.');return}effSet(on?L.filter(x=>x!==k):[...L,k])};
 $('#effAll').onclick=()=>effSet(ALLE.slice());$('#effOne').onclick=()=>effSet(['write']);bind('loop','loop',x=>x);bind('shuffle','shuffle',x=>x);bind('mode','mode',x=>x);bind('sections','sections',x=>x);bind('liveQR','liveQR',x=>x);$('#liveQR').addEventListener('change',paintQR);bind('per','per',x=>x,1);bind('dur','dur',x=>x+'초',1);bind('font','font',x=>x);bind('size','size',x=>Math.round(x*100)+'%',1);
-bind('useOpen','useOpen',x=>x);bind('openT','openT',x=>x);bind('openS','openS',x=>x);bind('useEnd','useEnd',x=>x);bind('endT','endT',x=>x);
+bind('useOpen','useOpen',x=>x);bind('openT','openT',x=>x);bind('openS','openS',x=>x);['openT2','openS2','openT3','openS3'].forEach(k=>bind(k,k,x=>x));bind('useEnd','useEnd',x=>x);bind('endT','endT',x=>x);
 const aud=$('#aud');
 $('#vol').value=S.vol;const vo=()=>{$('#volO').textContent=Math.round(S.vol*100)+'%';aud.volume=S.vol};vo();
 $('#vol').oninput=e=>{S.vol=+e.target.value;vo();save()};
@@ -635,7 +643,7 @@ function build(){
   riseMs=ms;total=ms.length;list=[];
   const pool=S.scene.slice();let last='';
   const pick=()=>{if(pool.length<2)return pool[0];let s;do s=pool[Math.random()*pool.length|0];while(s===last);return last=s};
-  if(S.useOpen)list.push({type:'open',scene:pick()});
+  if(S.useOpen)[['openT','openS'],['openT2','openS2'],['openT3','openS3']].forEach(([a,b])=>{if((S[a]||'').trim())list.push({type:'open',t:S[a],sub:S[b]||'',scene:pick()})});
   let seen=0;
   /* 구간별 상영: 친구들 → 선생님께 감사 → 학부모 → 선생님 축하, 구간마다 제목 화면과 어울리는 장면 */
   const groups=S.sections?GROUPS.map(g=>({...g,ms:ms.filter(m=>m.g===g.id)})).filter(g=>g.ms.length):[{id:'all',ms}];
@@ -646,7 +654,7 @@ function build(){
     for(let i=0;i<g.ms.length;i+=S.per){const chunk=g.ms.slice(i,i+S.per);seen+=chunk.length;list.push({type:'msg',items:chunk,seen,scene:sp()})}
   });
   if(S.useEnd)list.push({type:'end',scene:pick()});
-  if(!list.length)list.push({type:'open',scene:pool[0]});
+  if(!list.length)list.push({type:'open',t:S.openT||'졸업을 축하합니다',sub:S.openS||'',scene:pool[0]});
   const sec=list.reduce((a,s)=>a+dur(s),0);
   $('#stN').textContent=total+'개';$('#stS').textContent=list.length+'개';
   $('#stT').textContent=`약 ${Math.floor(sec/60)?Math.floor(sec/60)+'분 ':''}${Math.round(sec%60)}초`;
@@ -740,7 +748,7 @@ function show(i,force){
   const font=S.font==='auto'?sc.font:S.font,fs=(FSCALE[font]||1)*S.size;
   msgs.className='';msgs.style.fontFamily=`"${font}",cursive`;msgs.style.color=sc.ink==='multi'?'#3a2a2a':sc.ink;msgs.style.textShadow=sc.sh||'none';
   if(s.type!=='msg'){
-    const t=s.type==='sec'?s.t:s.type==='open'?S.openT:S.endT,sub=s.type==='sec'?s.sub:s.type==='open'?S.openS:'';
+    const t=s.type==='sec'||s.type==='open'?s.t:S.endT,sub=s.type==='sec'||s.type==='open'?s.sub:'';
     msgs.innerHTML=`<div class="card" style="font-size:${fs}em${sc.area?`;padding-bottom:${Math.round((1-sc.area[1])*56)}cqw`:''}${sc.area&&sc.area.length>2?`;padding-left:${Math.round(sc.area[2]*100)}cqw;padding-right:${Math.round((1-sc.area[3])*100)}cqw`:''}"><div class="t">${esc(t)}</div>${sub?`<div class="s">${esc(sub)}</div>`:''}</div>`;
   }else{
     const n=s.items.length,slots=(qrOn()?SLOTS_QR:SLOTS)[Math.min(n,6)];
