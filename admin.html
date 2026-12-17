@@ -25,6 +25,7 @@ header a:hover{color:var(--acc)}
 .btn:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm)}
 .btn.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:750;box-shadow:0 10px 24px rgba(59,99,246,.3)}
 .btn.pri:hover{background:var(--acc-h)}
+.btn.danger{color:#d4384f;border-color:rgba(212,56,79,.35)}.btn.danger:hover{background:#fff1f3}
 main{max-width:1100px;margin:0 auto;padding:20px clamp(16px,3vw,40px) 70px;animation:pageIn .5s ease}
 .box{background:var(--panel);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--panel-line);border-radius:30px;padding:26px;box-shadow:var(--shadow)}
 .box[hidden]{display:none}
@@ -238,7 +239,7 @@ function paintSp(){
   <div class="code">${esc(c)}</div><p class="lk">${esc(glink())}</p>
   <label class="sw"><input type="checkbox" id="gAuto"${guestAutoOn?' checked':''}><span></span><b id="gAutoT">${guestAutoOn?'승인 없이 바로 상영 · 비속어는 자동으로 걸러요':'관리자가 확인한 뒤 상영'}</b></label>
   <p class="cnt">확인 대기 <b>${r.pending||0}</b> · 상영 <b>${r.count||0}</b></p>
-  <div class="row"><button class="btn pri" type="button" data-rv="${esc(c)}" data-t="💐 축하·감사 메시지">메시지 확인</button><button class="btn" type="button" data-qr="${esc(c)}" data-t="💐 축하·감사 메시지">QR 크게</button><button class="btn" type="button" data-cp="1">링크 복사</button><a class="btn" href="qr.html" target="_blank" rel="noopener" style="text-decoration:none">📱 현장 QR 화면</a></div></div>`;
+  <div class="row"><button class="btn pri" type="button" data-rv="${esc(c)}" data-t="💐 축하·감사 메시지">메시지 확인</button><button class="btn" type="button" data-qr="${esc(c)}" data-t="💐 축하·감사 메시지">QR 크게</button><button class="btn" type="button" data-cp="1">링크 복사</button><a class="btn" href="qr.html" target="_blank" rel="noopener" style="text-decoration:none">📱 현장 QR 화면</a><button class="btn danger" type="button" data-clr="${esc(c)}">🗑️ 메시지 초기화</button></div></div>`;
   $('#gAuto').onchange=async e=>{const on=e.target.checked;$('#gAutoT').textContent=on?'승인 없이 바로 상영 · 비속어는 자동으로 걸러요':'관리자가 확인한 뒤 상영';
     try{await api('adminSetGuestAuto',{on});guestAutoOn=on;toast(on?'이제 축하·감사 메시지가 바로 상영돼요.':'이제 관리자가 확인한 메시지만 상영돼요.')}catch(err){toast(err.message);e.target.checked=!on}};
   $('#gOpen').onchange=async e=>{const on=e.target.checked;$('#gOpenT').textContent=on?'열려 있어요 · 누구나 들어올 수 있어요':'닫혀 있어요 · 아무도 들어올 수 없어요';
@@ -247,6 +248,12 @@ function paintSp(){
 $('#spg').onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.rv){rvCode=b.dataset.rv;$('#rvT').textContent=b.dataset.t;$('#rv').hidden=false;filt='pending';setF();await loadRv();$('#rv').scrollIntoView({behavior:'smooth',block:'start'})}
+  if(b.dataset.clr){const c=b.dataset.clr;let all=[];try{all=(await api('messages',{code:c})).messages}catch(err){toast(err.message);return}
+    if(!all.length){toast('지울 축하·감사 메시지가 없어요.');return}
+    modal('축하·감사 메시지 초기화',`<p>축하·감사 메시지 <b>${all.length}개</b>(대기·상영·제외 모두)를 지워요. <b>되돌릴 수 없어요.</b></p><p class="mute">현장 QR 화면과 상영 화면에서도 사라져요. 학급 메시지는 그대로예요.</p><label for="fC">확인을 위해 <b>초기화</b>라고 써 주세요</label><input id="fC" autocomplete="off">`,'모두 지우기',async()=>{
+      if($('#fC').value.trim()!=='초기화')throw new Error("'초기화'라고 정확히 써 주세요.");
+      const ids=all.map(m=>m.id);for(let i=0;i<ids.length;i+=200)await api('deleteMessages',{code:c,ids:ids.slice(i,i+200)});
+      if(rvCode===c){rvMsgs=[];paintRv()}toast(`축하·감사 메시지 ${ids.length}개를 지웠어요.`);quietLoad()});return}
   if(b.dataset.cp){try{await navigator.clipboard.writeText(glink());toast('링크를 복사했어요.')}catch(err){toast('복사가 막혔어요. 링크를 직접 선택해 복사해 주세요.')}}
   if(b.dataset.qr){const c=b.dataset.qr;modal(b.dataset.t,`<p class="mute" style="text-align:center;margin:0 0 10px">📱 카메라로 찍으면 바로 축하·감사 메시지를 쓸 수 있어요</p><div id="qrBox"></div><p class="mute" style="text-align:center;margin:12px 0 0">또는 <b>${esc(glink().replace(/^https?:\/\//,'').replace(/\?g$/,''))}</b> 에서 번호</p><div class="bigc">${esc(c)}</div>`,'닫기',async()=>{});
     try{if(!window.QRCode)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});new QRCode($('#qrBox'),{text:glink(),width:260,height:260})}catch(err){$('#qrBox').textContent='QR을 불러오지 못했어요.'}}
