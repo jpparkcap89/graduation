@@ -462,7 +462,7 @@ dialog.wide{width:min(94vw,460px)}
 @keyframes rmSway{from{transform:translateX(-1cqw) rotate(-1deg)}to{transform:translateX(1cqw) rotate(1deg)}}
 @keyframes rmDrift{from{transform:translateX(-.6cqw)}to{transform:translateX(.6cqw)}}
 @keyframes rmFlow{0%{transform:translate(-50%,0);opacity:0}9%{opacity:1}80%{opacity:1}100%{transform:translate(-50%,-66cqw);opacity:0}}
-.re{position:absolute;top:100%;left:var(--x);font-size:var(--s);z-index:var(--z);filter:blur(var(--b)) drop-shadow(0 .5cqw .8cqw rgba(0,0,0,.18));animation:reUp var(--d) linear forwards;pointer-events:none}
+.re{position:absolute;top:100%;left:var(--x);font-size:var(--s);z-index:var(--z);filter:drop-shadow(0 .5cqw .8cqw rgba(0,0,0,.18));animation:reUp var(--d) linear forwards;pointer-events:none}
 @keyframes reUp{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:var(--o)}85%{opacity:var(--o)}100%{transform:translate(var(--sw),-75cqw) rotate(var(--rt));opacity:0}}
 #msgs.paused *{animation-play-state:paused!important}
 .card{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:6cqw;word-break:keep-all;overflow-wrap:anywhere}
@@ -731,6 +731,9 @@ function riseFloat(m,sc,delay,isNew){
   el.innerHTML=`<div><span>${esc(m.t)}</span>${m.by?`<span class="by">— ${esc(m.by)}</span>`:''}</div>`;
   if(isNew){el.classList.add('new');el.style.setProperty('--z',20);el.firstChild.insertAdjacentHTML('afterbegin','<span class="badge">NEW</span>')}
   el.addEventListener('animationend',e=>{if(e.target===el)el.remove()});msgs.appendChild(el);
+  /* 화면 밖으로 잘리지 않게 실제 폭을 재서 안쪽으로 당겨요 (QR 자리도 피해요) */
+  const W=msgs.clientWidth,w=el.firstElementChild.offsetWidth,pad=W*.02+8,R=qrOn()?W*.78:W;
+  if(W&&w){const px=x*W,c=w+pad*2>=R?R/2:Math.min(R-w/2-pad,Math.max(w/2+pad,px));el.style.setProperty('--x',c.toFixed(0)+'px')}
 }
 function emoSpawn(delay){
   if(msgs.querySelectorAll('.re').length>=5)return;
