@@ -279,7 +279,7 @@ dialog.wide{width:min(94vw,460px)}
     <label class="u433-row u433-sw-row">🔀 메시지 순서 무작위 (반복할 때마다 새로 섞기)<input class="u433-in" type="checkbox" role="switch" id="shuffle"><span class="u433-sw" aria-hidden="true"></span></label>
     <label class="u433-row u433-sw-row">🔁 끝나면 처음부터 반복 재생<input class="u433-in" type="checkbox" role="switch" id="loop"><span class="u433-sw" aria-hidden="true"></span></label>
     <label class="u433-row u433-sw-row" id="liveRow" hidden>현장 QR 함께 띄우기 (오른쪽 위 QR · 새 메시지 이어 상영)<input class="u433-in" type="checkbox" role="switch" id="liveQR"><span class="u433-sw" aria-hidden="true"></span></label>
-    <label class="u433-row u433-sw-row">구간별로 나눠 상영 (한 화면씩: 친구 → 선생님께 감사 → 축하 → 감사)<input class="u433-in" type="checkbox" role="switch" id="sections"><span class="u433-sw" aria-hidden="true"></span></label>
+    <label class="u433-row u433-sw-row">구간별로 나눠 상영 (친구 → 선생님께 → 부모님께 → 축하 → 감사)<input class="u433-in" type="checkbox" role="switch" id="sections"><span class="u433-sw" aria-hidden="true"></span></label>
     <div class="f"><label for="mode">상영 방식</label><select id="mode"><option value="slide">한 화면씩 넘기기</option><option value="rise">이모티콘과 함께 떠오르기</option></select></div>
     <div class="f"><span class="lb">메시지가 나타나는 방식 <small>(한 화면씩 넘기기 · 여러 개 고르면 화면마다 무작위)</small></span>
       <div class="effs" id="effs" role="group" aria-label="메시지가 나타나는 방식">
@@ -636,7 +636,7 @@ $('#bgmReset').onclick=()=>{if(userBgm)URL.revokeObjectURL(userBgm);userBgm='';$
 /* ---------- playlist ---------- */
 let list=[],idx=0,total=0;
 function build(){
-  const grpOf=m=>m.from==='guest'?(m.to==='thanks'?'gthanks':'cheer'):m.to==='teacher'?'thanks':'friends';
+  const grpOf=m=>m.from==='guest'?(m.to==='thanks'?'gthanks':'cheer'):m.to==='teacher'?'thanks':m.to==='parent'?'parents':'friends';
   const byOf=m=>{if(!allMode||!showClass)return m.name||'';const r=allRooms.find(x=>x.code===m.code);return[m.name,r&&r.kind==='class'?r.title:''].filter(Boolean).join(' · ')};
   let ms=(auth&&!room&&!allMode)?[]:room?msgList.filter(m=>m.status==='approved'&&(!allMode||allSel.has(m.code))).map(m=>({t:m.text,by:byOf(m),g:grpOf(m)})):lines().map(l=>{const k=l.lastIndexOf(' - ');return k>0?{t:l.slice(0,k).trim(),by:l.slice(k+3).trim(),g:'friends'}:{t:l,by:'',g:'friends'}});
   if(S.shuffle)ms=ms.map(m=>[Math.random(),m]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
@@ -651,7 +651,10 @@ function build(){
   groups.forEach(g=>{
     const sp=()=>g.scene&&titled?g.scene:pick();
     if(titled)list.push({type:'sec',t:g.t,sub:g.sub,scene:sp(),seen});
-    for(let i=0;i<g.ms.length;i+=S.per){const chunk=g.ms.slice(i,i+S.per);seen+=chunk.length;list.push({type:'msg',items:chunk,seen,scene:sp()})}
+    /* 긴 메시지는 자리를 더 차지하니, 글자 수만큼 무게를 매겨 한 화면에 덜 담아요 */
+    const wt=m=>Math.max(1,(m.t.length+(m.by||'').length*.4)/30);let chunk=[],w=0;
+    const flush=()=>{if(chunk.length){seen+=chunk.length;list.push({type:'msg',items:chunk,seen,scene:sp()});chunk=[];w=0}};
+    g.ms.forEach(m=>{const x=wt(m);if(chunk.length&&(chunk.length>=S.per||w+x>Math.max(1.6,S.per*.8)))flush();chunk.push(m);w+=x});flush();
   });
   if(S.useEnd)list.push({type:'end',scene:pick()});
   if(!list.length)list.push({type:'open',t:S.openT||'졸업을 축하합니다',sub:S.openS||'',scene:pool[0]});
@@ -659,7 +662,7 @@ function build(){
   $('#stN').textContent=total+'개';$('#stS').textContent=list.length+'개';
   $('#stT').textContent=`약 ${Math.floor(sec/60)?Math.floor(sec/60)+'분 ':''}${Math.round(sec%60)}초`;
 }
-const GROUPS=[{id:'friends',t:'🎓 친구들아, 고마웠어',sub:'함께한 6년의 이야기',scene:''},{id:'thanks',t:'🍎 선생님, 감사합니다',sub:'제자들이 드리는 마음',scene:'pinkcap'},{id:'cheer',t:'🎉 졸업을 축하합니다',sub:'졸업생에게 보내는 축하 메시지',scene:'balloons2'},{id:'gthanks',t:'🙏 고맙습니다',sub:'마음을 담은 감사 메시지',scene:'yulpo6'}];
+const GROUPS=[{id:'friends',t:'🎓 친구들아, 고마웠어',sub:'함께한 6년의 이야기',scene:''},{id:'thanks',t:'🍎 선생님, 감사합니다',sub:'제자들이 드리는 마음',scene:'pinkcap'},{id:'parents',t:'💝 부모님, 사랑합니다',sub:'키워 주셔서 고맙습니다',scene:''},{id:'cheer',t:'🎉 졸업을 축하합니다',sub:'졸업생에게 보내는 축하 메시지',scene:'balloons2'},{id:'gthanks',t:'🙏 고맙습니다',sub:'마음을 담은 감사 메시지',scene:'yulpo6'}];
 const dur=s=>s.type==='msg'?S.dur+Math.max(0,s.items.length-3)*.8:5;
 
 /* ---------- layout slots ---------- */
@@ -756,18 +759,37 @@ function show(i,force){
     const A0=sc.area,aw=A0&&A0.length>2?A0[3]-A0[2]:1,ah=A0?A0[1]-A0[0]:1,af=A0?Math.min(1,Math.sqrt(aw*ah/.6)):1;
     const maxw=Math.round((n<=2?72:n===3?58:42)*Math.min(1,aw/.9));
     const P=effList();let E=P[0];if(P.length>1){if(!P.includes(s.eff)){const prev=list[idx-1]&&list[idx-1].eff,c=P.filter(x=>x!==prev);s.eff=c[Math.random()*c.length|0]}E=s.eff}
-    if(E==='chat'){msgs.className='ef ef-chat';msgs.innerHTML=chatHTML(s.items,fs);return finishShow(s)}
+    if(E==='chat'){msgs.className='ef ef-chat';msgs.innerHTML=chatHTML(s.items,fs);fitMsgs(sc);return finishShow(s)}
     msgs.className=E==='write'?'':'ef ef-'+E;
     msgs.innerHTML=s.items.map((m,k)=>{
       const [x0,y0]=slots[k],A=sc.area,y=A?A[0]+y0*(A[1]-A[0]):y0,x=A&&A.length>2?A[2]+x0*(A[3]-A[2]):x0,jx=(Math.random()-.5)*.05,jy=(Math.random()-.5)*.04,r=((Math.random()-.5)*2*(sc.rot||1.5)).toFixed(1);
-      const f=base*af*(m.t.length>34?.82:m.t.length>24?.92:1),d=Math.min(3,.6+m.t.length*.07).toFixed(2);
+      const f=base*af*Math.min(1,m.t.length>24?Math.pow(24/m.t.length,.45):1),d=Math.min(3,.6+m.t.length*.07).toFixed(2);
       const col=sc.ink==='multi'?`color:${MULTI[(k+idx)%MULTI.length]};`:'';
       const box=E==='paper'||E==='letter',dl=(k*(E==='type'?Math.max(1.1,Math.min(2,m.t.length*.06+.3)):E==='plane'?1.3:1.1)+.3);
       const dd=E==='type'?(m.t.length*.06).toFixed(2):d,txt=E==='type'?`<span class="w tw">${[...m.t].map((c,i)=>`<b style="--i:${i}">${esc(c)}</b>`).join('')}</span>`:`<span class="w">${esc(m.t)}</span>`;
       return `<div class="m${sc.ul&&E==='write'?' ul':''}" style="left:${(x+jx)*100}%;top:${(y+jy)*100}%;font-size:${E==='letter'?f*.7:box?f*.8:f}cqw;max-width:${maxw}%;--r:${box?(r*3).toFixed(1):r}deg;--d:${dd}s;--delay:${dl.toFixed(1)}s;${box?'':col}${E==='paper'?`--pc:${PAPERS[(k+idx)%PAPERS.length]};`:''}">${effDeco(E,k)}<div class="in">${E==='letter'?'<i class="seal">💌</i>':E==='balloon'?`<i class="bl" aria-hidden="true" style="--c:${BALLOONS[(k+idx)%BALLOONS.length]};--bx:${k%2?.8:-.8}em;--bt:${k%2?8:-8}deg"></i>`:''}${txt}${m.by?`<span class="by">— ${esc(m.by)}</span>`:''}</div></div>`;
     }).join('');
+    fitMsgs(sc);
   }
   finishShow(s);
+}
+/* 겹침 막기: 실제 크기를 재서 서로 겹치거나 화면 밖으로 나가면 글씨를 조금씩 줄여요 */
+function fitMsgs(sc){
+  const run=()=>{const st=msgs.getBoundingClientRect();if(!st.width)return;
+    const A=sc&&sc.area,top=st.top+st.height*(A?Math.max(0,A[0]-.06):.02),bot=st.top+st.height*(A?Math.min(1,A[1]+.08):.98),lft=st.left+st.width*.015,rgt=st.right-st.width*(qrOn()?.21:.015);
+    const ch=msgs.querySelector('.chat');
+    const els=ch?[ch]:[...msgs.querySelectorAll('.m')];if(!els.length)return;
+    for(let it=0;it<14;it++){
+      const R=els.map(e=>{const b=(e.querySelector('.in')||e).getBoundingClientRect(),o=e.getBoundingClientRect();
+        /* .in이 애니메이션 중이면 위치가 달라서, 크기만 쓰고 자리는 .m 기준으로 잡아요 */
+        return{l:o.left+(o.width-Math.max(o.width,b.width))/2,r:o.right+(Math.max(o.width,b.width)-o.width)/2,t:o.top,b:o.bottom}});
+      let bad=R.some(a=>a.t<top||a.b>bot||a.l<lft||a.r>rgt);
+      const gap=st.width*.008;
+      for(let i=0;i<R.length&&!bad;i++)for(let j=i+1;j<R.length;j++){const a=R[i],b=R[j];if(a.l<b.r+gap&&b.l<a.r+gap&&a.t<b.b+gap&&b.t<a.b+gap){bad=true;break}}
+      if(!bad)break;
+      els.forEach(e=>{e.style.fontSize=(parseFloat(e.style.fontSize)*.91).toFixed(2)+'cqw'});
+    }};
+  run();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(run);
 }
 const EFFS=['firework','balloon','chat','type','paper','plane','star','letter'];
 const PAPERS=['#fff3a8','#ffd6e0','#cdeffd','#d9f7c9','#ffe2c2','#e6dcff'];
@@ -983,7 +1005,7 @@ function paintList(){
   const c=s=>msgList.filter(m=>m.status===s).length;
   $('#nP').textContent=c('pending');$('#nA').textContent=c('approved');$('#nR').textContent=c('rejected');
   const L=msgList.filter(m=>m.status===filt);
-  $('#ml').innerHTML=L.length?L.map(m=>`<li data-id="${esc(m.id)}">${m.to==='teacher'?'<span class="bdg">🍎 선생님께</span>':''}<span class="tx">${esc(m.text)}</span>${m.name?`<span class="nm">— ${esc(m.name)}</span>`:''}<div class="ac">${filt!=='approved'?'<button class="ok" data-a="approved">상영</button>':''}${filt!=='rejected'?'<button class="no" data-a="rejected">제외</button>':''}${filt!=='pending'?'<button data-a="pending">대기로</button>':''}<button data-a="edit">고치기</button><button data-a="del">삭제</button></div></li>`).join(''):
+  $('#ml').innerHTML=L.length?L.map(m=>`<li data-id="${esc(m.id)}">${m.to==='teacher'?'<span class="bdg">🍎 선생님께</span>':m.to==='parent'?'<span class="bdg">💝 부모님께</span>':''}<span class="tx">${esc(m.text)}</span>${m.name?`<span class="nm">— ${esc(m.name)}</span>`:''}<div class="ac">${filt!=='approved'?'<button class="ok" data-a="approved">상영</button>':''}${filt!=='rejected'?'<button class="no" data-a="rejected">제외</button>':''}${filt!=='pending'?'<button data-a="pending">대기로</button>':''}<button data-a="edit">고치기</button><button data-a="del">삭제</button></div></li>`).join(''):
   `<li class="empty">${{pending:'확인할 문구가 없어요. 학생들에게 학급 번호나 링크를 알려 주세요.',approved:'아직 상영할 문구가 없어요.',rejected:'제외한 문구가 없어요.'}[filt]}</li>`;
 }
 document.querySelectorAll('.filt button').forEach(b=>b.onclick=()=>{filt=b.dataset.f;document.querySelectorAll('.filt button').forEach(x=>x.setAttribute('aria-selected',x===b));paintList()});

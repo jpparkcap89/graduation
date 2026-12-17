@@ -250,7 +250,7 @@ const API = {
     if (n > 60) throw new Error('잠시 뒤에 다시 보내 주세요.');
     cache.put(k, String(n + 1), 60);
     const kind = kindOf(code);
-    let from = 'student', to = req.to === 'teacher' ? 'teacher' : 'friends';
+    let from = 'student', to = req.to === 'teacher' ? 'teacher' : req.to === 'parent' ? 'parent' : 'friends';
     if (kind === 'guest') { from = 'guest'; to = req.to === 'thanks' ? 'thanks' : 'cheer'; }
     const status = kind === 'guest' && guestAuto() ? 'approved' : 'pending';
     withLock(() => append('messages', { id: 'm' + Utilities.getUuid().slice(0, 8), code, text, name, status: status, created: new Date(), from: from, to: to }));

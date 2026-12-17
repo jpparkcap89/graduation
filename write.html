@@ -30,6 +30,8 @@ textarea{min-height:130px;resize:vertical;font-family:"Nanum Pen Script",cursive
 textarea:focus,.in:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 4px rgba(59,99,246,.12)}
 .lab{font-weight:700;margin:0 0 8px}
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+#toWrap .seg2{grid-template-columns:repeat(3,1fr)}
+#toWrap .seg2 span{font-size:15px;padding:0 4px;text-align:center;word-break:keep-all}
 .seg2 input{position:absolute;opacity:0;pointer-events:none}
 .seg2 span{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:16px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer;transition:all .25s cubic-bezier(.34,1.45,.64,1)}
 .seg2 input:checked+span{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 8px 18px -6px rgba(59,99,246,.5);transform:translateY(-2px)}
@@ -107,7 +109,7 @@ footer{margin-top:28px;color:var(--muted);font-size:13px;text-align:center}
 <form class="card" id="s2" hidden>
   <div class="room"><b id="rTitle"></b><button type="button" id="bBack">학급 바꾸기</button></div>
   <div id="toWrap"><p class="lab">💌 누구에게 쓸까요?</p>
-    <div class="seg2" role="radiogroup" aria-label="받는 사람"><label><input type="radio" name="to" value="friends" checked><span>🎓 친구들에게</span></label><label><input type="radio" name="to" value="teacher"><span>🍎 선생님께</span></label></div></div>
+    <div class="seg2" role="radiogroup" aria-label="받는 사람"><label><input type="radio" name="to" value="friends" checked><span>🎓 친구들에게</span></label><label><input type="radio" name="to" value="teacher"><span>🍎 선생님께</span></label><label><input type="radio" name="to" value="parent"><span>💝 부모님께</span></label></div></div>
   <div id="typeWrap" hidden><p class="lab">💐 어떤 메시지를 남길까요?</p>
     <div class="seg2" role="radiogroup" aria-label="메시지 종류"><label><input type="radio" name="gt" value="cheer" checked><span>🎉 축하 메시지</span></label><label><input type="radio" name="gt" value="thanks"><span>🙏 감사 메시지</span></label></div></div>
   <label for="txt" id="txtL">✏️ 축하 문구</label>
