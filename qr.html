@@ -36,11 +36,17 @@ body::before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,
 @keyframes pulse{50%{opacity:.3}}
 .rm{will-change:transform;-webkit-font-smoothing:antialiased;position:absolute;top:100%;left:var(--x);z-index:var(--z);transform:translate(-50%,0);animation:up var(--d) linear var(--dl,0s) both}
 .rm>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:.5em;width:max-content;max-width:min(60cqw,820px);padding:.55em 1.15em;border-radius:1.5em;background:rgba(255,255,255,.9);border:1px solid #fff;box-shadow:0 .6vw 2vw rgba(30,40,80,.22);font-size:var(--f);font-weight:700;line-height:1.35;text-align:center;word-break:keep-all;overflow-wrap:anywhere;opacity:var(--o);animation:sway var(--sd) ease-in-out infinite alternate}
+
+/* 메시지에 붙어 함께 올라가는 이모티콘 (감사·축하 등 종류별) */
+.rm>div{position:relative}
+.rm .em{position:absolute;left:-.55em;top:-.75em;font-size:1.45em;line-height:1;font-style:normal;filter:drop-shadow(0 .08em .12em rgba(0,0,0,.2));animation:bob 2.6s ease-in-out infinite alternate;pointer-events:none}
+.rm .em.r{left:auto;top:auto;right:-.6em;bottom:-.6em;font-size:1.2em;animation-duration:3.1s;animation-direction:alternate-reverse}
+@keyframes bob{from{transform:translateY(0) rotate(-10deg)}to{transform:translateY(-.18em) rotate(10deg)}}
 .rm .tag{font-size:.62em;font-weight:800;color:var(--acc);margin-right:.1em}
 .rm .by{font-size:.7em;font-weight:600;opacity:.7;white-space:nowrap}
 .rm.new>div{background:linear-gradient(135deg,#fff,#fff6dc);border:2px solid #ffcf70;box-shadow:0 0 0 .5vw rgba(255,207,112,.35),0 1vw 3vw rgba(30,40,80,.28)}
 .rm.new .badge{display:inline-block;font-size:.6em;font-weight:850;color:#fff;background:#ff7a59;border-radius:999px;padding:.1em .6em;margin-right:.3em;animation:pulse 1.2s ease-in-out infinite}
-@keyframes up{0%{transform:translate(-50%,0);opacity:0}5%{opacity:1}90%{opacity:1}100%{transform:translate(-50%,-125cqh);opacity:0}}
+@keyframes up{0%{transform:translate(-50%,0);opacity:1}90%{opacity:1}100%{transform:translate(-50%,-125cqh);opacity:0}}
 @keyframes sway{from{transform:translateX(-.8vw) rotate(-1deg)}to{transform:translateX(.8vw) rotate(1deg)}}
 .re{position:absolute;top:100%;left:var(--x);font-size:var(--s);z-index:var(--z);filter:drop-shadow(0 .4vw .6vw rgba(0,0,0,.18));animation:eu var(--d) linear forwards;pointer-events:none}
 @keyframes eu{0%{transform:translate(0,0);opacity:0}8%{opacity:var(--o)}85%{opacity:var(--o)}100%{transform:translate(var(--sw),-130cqh) rotate(var(--rt));opacity:0}}
@@ -97,17 +103,21 @@ const wall=$('#wall');let msgs=[],seen=new Set(),queue=[],order=[],oi=0,xs=[],fi
 const D=20,CAP=9,EMO=['😁','🥰','💖','🌸','🎉','🎓','✨','💐','😊','🌷'];
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function spot(){let x=.5,best=-1;for(let t=0;t<16;t++){const c=.16+Math.random()*.68,d=xs.length?Math.min(...xs.map((v,i)=>Math.abs(v-c)*(1+i*.4))):1;if(d>best){best=d;x=c}}xs.push(x);if(xs.length>3)xs.shift();return x}
+/* 메시지 종류에 맞는 이모티콘을 1~2개 골라 메시지 알약에 붙여요 */
+const EMOS={thanks:['🙏','💐','🌷','💝','🌸'],cheer:['🎉','🎊','🎓','✨','🥳','👏'],teacher:['🍎','💐','🙏','🌷'],parent:['💝','🌹','🥰','💐'],friends:['😊','💖','🎓','✨','🥰','👍']};
+function emoFor(k){const p=EMOS[k]||EMOS.friends,a=p[Math.random()*p.length|0];let h=`<i class="em" aria-hidden="true">${a}</i>`;if(Math.random()<.45){let b;do b=p[Math.random()*p.length|0];while(b===a&&p.length>1);h+=`<i class="em r" aria-hidden="true">${b}</i>`}return h}
 function spawn(m,isNew,delay){
   const z=isNew?1:Math.random(),near=isNew?1.25:.9+z*.2,el=document.createElement('div');el.className='rm'+(isNew?' new':'');
   const tag=m.from==='guest'?(m.to==='thanks'?'🙏 감사':'🎉 축하'):m.to==='teacher'?'🍎 선생님께':'';
   el.style.cssText=`--x:${(spot()*100).toFixed(1)}%;--d:${D}s;--dl:${(delay||0).toFixed(1)}s;--sd:${(3+Math.random()*3).toFixed(1)}s;--z:${isNew?20:(z*10|0)+1};--o:${isNew?1:(.93+z*.07).toFixed(2)};--f:${(1.55*near*(m.text.length>40?.88:1)).toFixed(2)}vw`;
-  el.innerHTML=`<div>${isNew?'<span class="badge">NEW</span>':''}${tag?`<span class="tag">${tag}</span>`:''}<span>${esc(m.text)}</span>${m.name?`<span class="by">— ${esc(m.name)}</span>`:''}</div>`;
+  const kind=m.from==='guest'?(m.to==='thanks'?'thanks':'cheer'):m.to==='teacher'?'teacher':m.to==='parent'?'parent':'friends';
+  el.innerHTML=`<div>${emoFor(kind)}${isNew?'<span class="badge">NEW</span>':''}${tag?`<span class="tag">${tag}</span>`:''}<span>${esc(m.text)}</span>${m.name?`<span class="by">— ${esc(m.name)}</span>`:''}</div>`;
   el.addEventListener('animationend',e=>{if(e.target===el)el.remove()});wall.appendChild(el);clampX(el,wall);
 }
 /* 메시지가 화면 왼쪽·오른쪽 밖으로 잘리지 않게 실제 폭을 재서 안쪽으로 당겨요 */
-function clampX(el,box){const W=box.clientWidth,w=el.firstElementChild.offsetWidth,pad=W*.02+8;if(!W||!w)return;
+function clampX(el,box){const W=box.clientWidth,w=el.firstElementChild.offsetWidth,pad=W*.025+parseFloat(getComputedStyle(el.firstElementChild).fontSize)*.9;if(!W||!w)return;
   const x=parseFloat(el.style.getPropertyValue('--x'))/100*W,c=w+pad*2>=W?W/2:Math.min(W-w/2-pad,Math.max(w/2+pad,x));el.style.setProperty('--x',c.toFixed(0)+'px')}
-function emo(delay){
+function emo(delay){return;/* 따로 떠다니는 이모티콘은 쓰지 않아요 */
   if(wall.querySelectorAll('.re').length>=4)return;const z=Math.random(),el=document.createElement('span');el.className='re';el.textContent=EMO[Math.random()*EMO.length|0];
   el.style.cssText=`--x:${(5+Math.random()*90).toFixed(1)}%;--s:${(2.4+z*2.6).toFixed(1)}vw;--d:${(18+Math.random()*7).toFixed(1)}s;--sw:${((Math.random()-.5)*10).toFixed(1)}vw;--rt:${((Math.random()-.5)*40)|0}deg;--z:${(z*10|0)+1};--o:${(.55+z*.4).toFixed(2)};--b:${((1-z)*1.4).toFixed(1)}px;animation-delay:${delay||0}s`;
   el.addEventListener('animationend',()=>el.remove());wall.appendChild(el);
@@ -135,7 +145,7 @@ async function load(){
 checkQR();load();
 setInterval(checkQR,30000);setInterval(load,12000);
 let lastSpawn=performance.now(),lastEmo=0;
-(function tick(now){if(now-lastSpawn>D/CAP*1000||(queue.length&&now-lastSpawn>1200)){lastSpawn=now;next()}if(now-lastEmo>3800){lastEmo=now;emo()}requestAnimationFrame(tick)})(performance.now());
+(function tick(now){if(now-lastSpawn>D/Math.min(CAP,Math.max(4,msgs.length*2))*1000||(queue.length&&now-lastSpawn>1200)){lastSpawn=now;next()}if(now-lastEmo>3800){lastEmo=now;emo()}requestAnimationFrame(tick)})(performance.now());
 
 async function full(){try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){}}
 $('#fs').onclick=full;addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F'||e.key==='ㄹ')full()});

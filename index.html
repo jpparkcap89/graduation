@@ -458,10 +458,16 @@ dialog.wide{width:min(94vw,460px)}
 .rm .badge{font-size:.6em;font-weight:850;color:#fff;background:#ff7a59;border-radius:999px;padding:.1em .6em;animation:lvPulse 1.2s ease-in-out infinite}
 .rise-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;z-index:25;font-family:"Pretendard Variable",Pretendard,sans-serif;font-weight:750;font-size:2.4cqw;line-height:1.5;pointer-events:none}
 .stage.qr-on .rise-empty{padding-right:20cqw}
-@keyframes rmUp{0%{transform:translate(-50%,0);opacity:0}5%{opacity:1}90%{opacity:1}100%{transform:translate(-50%,-72cqw);opacity:0}}
+
+/* 메시지에 붙어 함께 올라가는 이모티콘 (감사·축하 등 종류별) */
+.rm>div{position:relative}
+.rm .em{position:absolute;left:-.55em;top:-.75em;font-size:1.45em;line-height:1;font-style:normal;filter:drop-shadow(0 .08em .12em rgba(0,0,0,.2));animation:bob 2.6s ease-in-out infinite alternate;pointer-events:none}
+.rm .em.r{left:auto;top:auto;right:-.6em;bottom:-.6em;font-size:1.2em;animation-duration:3.1s;animation-direction:alternate-reverse}
+@keyframes bob{from{transform:translateY(0) rotate(-10deg)}to{transform:translateY(-.18em) rotate(10deg)}}
+@keyframes rmUp{0%{transform:translate(-50%,0);opacity:1}90%{opacity:1}100%{transform:translate(-50%,-72cqw);opacity:0}}
 @keyframes rmSway{from{transform:translateX(-1cqw) rotate(-1deg)}to{transform:translateX(1cqw) rotate(1deg)}}
 @keyframes rmDrift{from{transform:translateX(-.6cqw)}to{transform:translateX(.6cqw)}}
-@keyframes rmFlow{0%{transform:translate(-50%,0);opacity:0}9%{opacity:1}80%{opacity:1}100%{transform:translate(-50%,-66cqw);opacity:0}}
+@keyframes rmFlow{0%{transform:translate(-50%,0);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-66cqw);opacity:0}}
 .re{position:absolute;top:100%;left:var(--x);font-size:var(--s);z-index:var(--z);filter:drop-shadow(0 .5cqw .8cqw rgba(0,0,0,.18));animation:reUp var(--d) linear forwards;pointer-events:none}
 @keyframes reUp{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:var(--o)}85%{opacity:var(--o)}100%{transform:translate(var(--sw),-75cqw) rotate(var(--rt));opacity:0}}
 #msgs.paused *{animation-play-state:paused!important}
@@ -706,10 +712,9 @@ function riseStart(){
   /* 처음부터 화면이 비어 보이지 않게, 이미 떠오르는 중인 메시지들로 채워 둡니다 */
   const C=riseMs.length?Math.min(riseCap(),Math.max(riseMin(),riseMs.length)):0;for(let k=0;k<C;k++)riseSpawn(-(C-k-.5)/C*riseDur()*.88);
   if(!riseMs.length)msgs.insertAdjacentHTML('beforeend',`<div class="rise-empty">${qrOn()?'📱 오른쪽 위 QR을 찍고<br>첫 메시지를 남겨 주세요! 💌':'아직 상영할 메시지가 없어요.'}</div>`);
-  for(let k=0;k<2;k++)emoSpawn(-(k+1)*6);
 }
 function riseSpawn(delay){
-  if(!delay&&riseNew.length){const n=riseNew.shift();riseFloat({t:n.text,by:n.name||'',g:'friends'},riseSet(riseScene_(riseI)),0,true);return}
+  if(!delay&&riseNew.length){const n=riseNew.shift();riseFloat({t:n.text,by:n.name||'',g:n.from==='guest'?(n.to==='thanks'?'gthanks':'cheer'):n.to==='teacher'?'thanks':n.to==='parent'?'parents':'friends'},riseSet(riseScene_(riseI)),0,true);return}
   if(!riseMs.length)return;
   if(riseI>0&&riseI%riseMs.length===0&&S.shuffle)build();
   const m=riseMs[riseI%riseMs.length],sc=riseSet(riseScene_(riseI));
@@ -717,6 +722,9 @@ function riseSpawn(delay){
   riseI++;$('#count').textContent=`${Math.min(riseI,total)} / ${total}`;
 }
 /* 메시지 알약 하나를 띄웁니다. 바로 앞 메시지들과 가장 멀리 떨어진 자리를 골라 겹치지 않게 해요 */
+/* 메시지 종류에 맞는 이모티콘을 1~2개 골라 메시지 알약에 붙여요 */
+const EMOS={thanks:['🙏','💐','🌷','💝','🌸'],cheer:['🎉','🎊','🎓','✨','🥳','👏'],teacher:['🍎','💐','🙏','🌷'],parent:['💝','🌹','🥰','💐'],friends:['😊','💖','🎓','✨','🥰','👍']};
+function emoFor(k){const p=EMOS[k]||EMOS.friends,a=p[Math.random()*p.length|0];let h=`<i class="em" aria-hidden="true">${a}</i>`;if(Math.random()<.45){let b;do b=p[Math.random()*p.length|0];while(b===a&&p.length>1);h+=`<i class="em r" aria-hidden="true">${b}</i>`}return h}
 function riseFloat(m,sc,delay,isNew){
   const A=sc.area,lo=(A&&A.length>2?A[2]:.06),hi=qrOn()?Math.min(.72,(A&&A.length>2?A[3]:.94)):(A&&A.length>2?A[3]:.94);
   /* 바로 위 두 줄과 겹치지 않는 자리 중에서 무작위로 고릅니다 */
@@ -728,11 +736,12 @@ function riseFloat(m,sc,delay,isNew){
   const d=riseDur();
   const el=document.createElement('div');el.className='rm';
   el.style.cssText=`--x:${(x*100).toFixed(1)}%;--d:${d.toFixed(1)}s;--dl:${(delay||0).toFixed(1)}s;--sd:${(3+Math.random()*3).toFixed(1)}s;--z:${(z*10|0)+1};--o:${(lv?.9+z*.1:.92+z*.08).toFixed(2)};font-size:${((lv?1.55:2.2)*fs).toFixed(2)}cqw;font-family:${font}`;
-  el.innerHTML=`<div><span>${esc(m.t)}</span>${m.by?`<span class="by">— ${esc(m.by)}</span>`:''}</div>`;
+  const kind={thanks:'teacher',parents:'parent',cheer:'cheer',gthanks:'thanks'}[m.g]||'friends';
+  el.innerHTML=`<div>${emoFor(kind)}<span>${esc(m.t)}</span>${m.by?`<span class="by">— ${esc(m.by)}</span>`:''}</div>`;
   if(isNew){el.classList.add('new');el.style.setProperty('--z',20);el.firstChild.insertAdjacentHTML('afterbegin','<span class="badge">NEW</span>')}
   el.addEventListener('animationend',e=>{if(e.target===el)el.remove()});msgs.appendChild(el);
   /* 화면 밖으로 잘리지 않게 실제 폭을 재서 안쪽으로 당겨요 (QR 자리도 피해요) */
-  const W=msgs.clientWidth,w=el.firstElementChild.offsetWidth,pad=W*.02+8,R=qrOn()?W*.78:W;
+  const W=msgs.clientWidth,w=el.firstElementChild.offsetWidth,pad=W*.025+parseFloat(getComputedStyle(el).fontSize)*.9,R=qrOn()?W*.78:W;
   if(W&&w){const px=x*W,c=w+pad*2>=R?R/2:Math.min(R-w/2-pad,Math.max(w/2+pad,px));el.style.setProperty('--x',c.toFixed(0)+'px')}
 }
 function emoSpawn(delay){
@@ -825,7 +834,7 @@ function setPlay(p){playing=p;msgs.classList.toggle('paused',RISE()&&!p);$('#bPl
 function next(){if(idx<list.length-1){msgs.classList.add('out');setTimeout(()=>show(idx+1),700)}else if(S.loop||qrOn()){msgs.classList.add('out');setTimeout(()=>{build();show(0)},700)}else setPlay(false)}
 function tick(now){
   if(RISE()){
-    if(playing){const gap=riseDur()/Math.min(riseCap(),Math.max(riseMin(),riseMs.length))*1000;if(now-riseLast>gap){riseLast=now;riseSpawn()}if(now-emoLast>3400){emoLast=now;emoSpawn()}}
+    if(playing){const gap=riseDur()/Math.min(riseCap(),Math.max(riseMin(),riseMs.length))*1000;if(now-riseLast>gap){riseLast=now;riseSpawn()}}
     $('#prog').style.width=(riseMs.length?((riseI%riseMs.length)/riseMs.length*100):0)+'%';requestAnimationFrame(tick);return}
   if(playing){elapsed=(now-t0)/1000;if(elapsed>=dur(list[idx])&&!msgs.classList.contains('out'))next()}
   const before=list.slice(0,idx).reduce((a,s)=>a+dur(s),0),all=list.reduce((a,s)=>a+dur(s),0)||1;
