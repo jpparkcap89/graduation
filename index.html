@@ -164,6 +164,12 @@ aside{padding:14px 22px 26px}
 .th .tv{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;container-type:inline-size;border:2px solid transparent;outline:1px solid #e3e8f4}
 .th .tv .bg{position:absolute;inset:0}
 .th[aria-pressed=true] .tv{border-color:var(--acc)}
+.f .lb{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.effs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.effs button{min-height:40px;padding:6px 4px;border-radius:12px;border:1.5px solid var(--line,#dfe5f2);background:rgba(255,255,255,.8);font:inherit;font-size:13px;font-weight:650;color:inherit;cursor:pointer;transition:.15s}
+.effs button:hover{transform:translateY(-1px)}
+.effs button[aria-pressed=true]{border-color:var(--acc);background:var(--acc);color:#fff;box-shadow:0 4px 12px rgba(59,99,246,.25)}
+.effa{display:flex;gap:6px;margin-top:6px}.effa button{border:0;background:none;color:var(--acc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:4px 6px}
 .th[aria-pressed=true] .tv::after{content:"✓";position:absolute;top:5px;right:5px;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;z-index:3}
 .th span{display:block;margin-top:5px}
 textarea{width:100%;min-height:340px;background:var(--field);border:1px solid var(--line);border-radius:16px;padding:12px;font-size:16px;line-height:1.7;resize:vertical}
@@ -272,8 +278,11 @@ dialog.wide{width:min(94vw,460px)}
     <label class="u433-row u433-sw-row" id="liveRow" hidden>현장 QR 함께 띄우기 (오른쪽 위 QR · 새 메시지 이어 상영)<input class="u433-in" type="checkbox" role="switch" id="liveQR"><span class="u433-sw" aria-hidden="true"></span></label>
     <label class="u433-row u433-sw-row">구간별로 나눠 상영 (한 화면씩: 친구 → 선생님께 감사 → 축하 → 감사)<input class="u433-in" type="checkbox" role="switch" id="sections"><span class="u433-sw" aria-hidden="true"></span></label>
     <div class="f"><label for="mode">상영 방식</label><select id="mode"><option value="slide">한 화면씩 넘기기</option><option value="rise">이모티콘과 함께 떠오르기</option></select></div>
-    <div class="f"><label for="eff">메시지가 나타나는 방식 <small>(한 화면씩 넘기기)</small></label><select id="eff">
-      <option value="write">✍️ 손글씨로 쓰기 (기본)</option><option value="firework">🎆 폭죽처럼 팡!</option><option value="balloon">🎈 풍선 타고 올라오기</option><option value="chat">💬 단톡방처럼</option><option value="type">⌨️ 타자기처럼</option><option value="paper">📝 롤링페이퍼처럼</option><option value="plane">✈️ 종이비행기처럼</option><option value="star">🌠 별똥별처럼</option><option value="letter">💌 편지처럼</option><option value="random">🎲 화면마다 골고루 섞기</option></select></div>
+    <div class="f"><span class="lb">메시지가 나타나는 방식 <small>(한 화면씩 넘기기 · 여러 개 고르면 화면마다 무작위)</small></span>
+      <div class="effs" id="effs" role="group" aria-label="메시지가 나타나는 방식">
+        <button type="button" data-e="write">✍️ 손글씨</button><button type="button" data-e="firework">🎆 폭죽</button><button type="button" data-e="balloon">🎈 풍선</button><button type="button" data-e="chat">💬 단톡방</button><button type="button" data-e="type">⌨️ 타자기</button><button type="button" data-e="paper">📝 롤링페이퍼</button><button type="button" data-e="plane">✈️ 종이비행기</button><button type="button" data-e="star">🌠 별똥별</button><button type="button" data-e="letter">💌 편지</button>
+      </div>
+      <div class="effa"><button type="button" id="effAll">모두 고르기</button><button type="button" id="effOne">손글씨만</button></div></div>
     <div class="f"><label for="per">한 화면에 띄울 문구 (떠오르기: 숫자×3개가 함께 떠다녀요)</label>
       <select id="per"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div>
     <div class="f"><label for="dur">화면당 시간 <output id="durO"></output></label><input type="range" id="dur" min="4" max="20" step="1" value="9"></div>
@@ -496,7 +505,7 @@ const SAMPLE=`매일 나누던 아침 인사가 참 반가웠어. - 지우
 다음에 만나면 꼭 먼저 인사할게.
 교실 창밖으로 보던 노을이 그리울 거야.`;
 
-const D={eff:'write',scene:['chalk'],mix:false,bgm:true,bgmTrack:'spring',loop:true,mode:'slide',sections:true,liveQR:false,text:SAMPLE,shuffle:true,per:4,dur:9,font:'auto',size:1,useOpen:true,openT:'졸업을 축하합니다',openS:'6학년 친구들에게 보내는 마음',useEnd:true,endT:'고마웠어, 그리고 늘 응원할게',vol:.6};
+const D={eff:['write'],scene:['chalk'],mix:false,bgm:true,bgmTrack:'spring',loop:true,mode:'slide',sections:true,liveQR:false,text:SAMPLE,shuffle:true,per:4,dur:9,font:'auto',size:1,useOpen:true,openT:'졸업을 축하합니다',openS:'6학년 친구들에게 보내는 마음',useEnd:true,endT:'고마웠어, 그리고 늘 응원할게',vol:.6};
 let S={...D};
 try{Object.assign(S,JSON.parse(localStorage.getItem('gradshow-v1')||'{}'))}catch(e){}
 const RKEYS=['eff','loop','bgm','bgmTrack','mode','liveQR','sections','scene','mix','shuffle','per','dur','font','size','useOpen','openT','openS','useEnd','endT'];
@@ -584,7 +593,14 @@ const bind=(id,key,fmt,num)=>{const el=$('#'+id);
   el.addEventListener(el.type==='text'?'input':'change',()=>{S[key]=el.type==='checkbox'?el.checked:num?+el.value:el.value;upd();save();build();show(idx,true)});
   if(el.type==='range')el.addEventListener('input',()=>{S[key]=+el.value;upd()});
 };
-bind('eff','eff',x=>x);$('#eff').addEventListener('change',()=>{if(S.mode==='rise'){S.mode='slide';SYNC.forEach(f=>f());save();build();show(0,true)}});bind('loop','loop',x=>x);bind('shuffle','shuffle',x=>x);bind('mode','mode',x=>x);bind('sections','sections',x=>x);bind('liveQR','liveQR',x=>x);$('#liveQR').addEventListener('change',paintQR);bind('per','per',x=>x,1);bind('dur','dur',x=>x+'초',1);bind('font','font',x=>x);bind('size','size',x=>Math.round(x*100)+'%',1);
+/* 메시지 등장 방식: 여러 개를 고르면 화면마다 그중 하나가 무작위로 나와요 */
+const ALLE=['write','firework','balloon','chat','type','paper','plane','star','letter'];
+const effList=()=>{let e=S.eff;if(!Array.isArray(e))e=e==='random'?ALLE.slice(1):[e||'write'];e=e.filter(x=>ALLE.includes(x));return e.length?e:['write']};
+const effSync=()=>{const L=effList();document.querySelectorAll('#effs button').forEach(b=>b.setAttribute('aria-pressed',L.includes(b.dataset.e)))};effSync();SYNC.push(effSync);
+const effSet=L=>{S.eff=L;effSync();if(S.mode==='rise')S.mode='slide';SYNC.forEach(f=>f());save();build();show(idx,true)};
+$('#effs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const L=effList(),k=b.dataset.e,on=L.includes(k);
+  if(on&&L.length===1){toast('적어도 한 가지는 골라 주세요.');return}effSet(on?L.filter(x=>x!==k):[...L,k])};
+$('#effAll').onclick=()=>effSet(ALLE.slice());$('#effOne').onclick=()=>effSet(['write']);bind('loop','loop',x=>x);bind('shuffle','shuffle',x=>x);bind('mode','mode',x=>x);bind('sections','sections',x=>x);bind('liveQR','liveQR',x=>x);$('#liveQR').addEventListener('change',paintQR);bind('per','per',x=>x,1);bind('dur','dur',x=>x+'초',1);bind('font','font',x=>x);bind('size','size',x=>Math.round(x*100)+'%',1);
 bind('useOpen','useOpen',x=>x);bind('openT','openT',x=>x);bind('openS','openS',x=>x);bind('useEnd','useEnd',x=>x);bind('endT','endT',x=>x);
 const aud=$('#aud');
 $('#vol').value=S.vol;const vo=()=>{$('#volO').textContent=Math.round(S.vol*100)+'%';aud.volume=S.vol};vo();
@@ -731,7 +747,7 @@ function show(i,force){
     const base={1:5.4,2:4.6,3:3.9,4:3.5,5:3.1,6:2.95}[n]*fs;
     const A0=sc.area,aw=A0&&A0.length>2?A0[3]-A0[2]:1,ah=A0?A0[1]-A0[0]:1,af=A0?Math.min(1,Math.sqrt(aw*ah/.6)):1;
     const maxw=Math.round((n<=2?72:n===3?58:42)*Math.min(1,aw/.9));
-    const E=S.eff==='random'?(s.eff=s.eff||EFFS[Math.random()*EFFS.length|0]):(S.eff||'write');
+    const P=effList();let E=P[0];if(P.length>1){if(!P.includes(s.eff)){const prev=list[idx-1]&&list[idx-1].eff,c=P.filter(x=>x!==prev);s.eff=c[Math.random()*c.length|0]}E=s.eff}
     if(E==='chat'){msgs.className='ef ef-chat';msgs.innerHTML=chatHTML(s.items,fs);return finishShow(s)}
     msgs.className=E==='write'?'':'ef ef-'+E;
     msgs.innerHTML=s.items.map((m,k)=>{
