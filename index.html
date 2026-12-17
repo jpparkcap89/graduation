@@ -255,8 +255,8 @@ dialog.wide{width:min(94vw,460px)}
     <div class="row"><button class="btn" id="bRename">반 이름 바꾸기</button><button class="btn" id="bDelRoom">반 삭제</button></div>
    </div>
    <div id="allText" hidden>
-    <p class="hint">모든 학급에서 <b>상영</b>으로 고른 문구를 모아 보여 줘요. 넣을 학급을 고르세요.</p>
-    <div class="row"><button class="btn" id="aAll">모두 선택</button><button class="btn" id="aNone">모두 해제</button><button class="btn" id="aRef">새로고침</button></div>
+    <p class="hint">모든 학급에서 <b>상영</b>으로 고른 문구를 모아 보여 줘요. 처음엔 <b>모든 학급</b>이 골라져 있어요. 축하·감사 메시지도 함께 넣으려면 🎉 칸을 켜세요.</p>
+    <div class="row"><button class="btn" id="aAll">모든 학급 선택</button><button class="btn" id="aNone">모두 해제</button><button class="btn" id="aRef">새로고침</button></div>
     <ul class="ml" id="al"></ul>
     <label class="u433-row u433-sw-row">이름 옆에 학급 이름도 보이기<input class="u433-in" type="checkbox" role="switch" id="aClass"><span class="u433-sw" aria-hidden="true"></span></label>
    </div>
@@ -520,7 +520,7 @@ const RKEYS=['eff','loop','bgm','bgmTrack','mode','liveQR','sections','scene','m
 let room=null,msgList=[],rsT,allMode=false,guestOnly=false,adminTok='',allSel=new Set(),allRooms=[],showClass=false;
 const save=()=>{try{localStorage.setItem('gradshow-v1',JSON.stringify(S))}catch(e){}
   if(room){clearTimeout(rsT);const r=room,st={};RKEYS.forEach(k=>st[k]=Array.isArray(S[k])?[...S[k]]:S[k]);
-    if(allMode){st.sel=[...allSel];st.showClass=showClass;const w=guestOnly?'guest':'all';pendSave=()=>api('adminSaveShow',{settings:st,which:w}).catch(()=>{})}
+    if(allMode){st.sel=[...allSel];st.showClass=showClass;st.v=2;const w=guestOnly?'guest':'all';pendSave=()=>api('adminSaveShow',{settings:st,which:w}).catch(()=>{})}
     else{r.settings=st;pendSave=()=>api('updateRoom',{code:r.code,settings:st}).catch(()=>{})}
     rsT=setTimeout(flushSave,1500)}};
 let pendSave=null;function flushSave(){clearTimeout(rsT);if(pendSave){const f=pendSave;pendSave=null;f()}}
@@ -1036,7 +1036,7 @@ $('#bDelRoom').onclick=()=>modal('반 삭제',`<p>“${esc(room.title||'')}” �
 /* ----- 관리자 전체 상영 ----- */
 function paintAll(){
   if(guestOnly)return;
-  $('#al').innerHTML=allRooms.length?allRooms.map(r=>`<li><label class="u433-row"><input class="u433-in" type="checkbox" data-c="${esc(r.code)}"${allSel.has(r.code)?' checked':''}><span class="u433-cb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5.5 12.5 4 4 9-9.5"/></svg></span>${esc(r.title)} <span class="nm">${esc(r.teacher)} · ${r.count}개</span></label></li>`).join(''):'<li class="empty">아직 학급이 없어요.</li>';
+  $('#al').innerHTML=allRooms.length?allRooms.map(r=>`<li><label class="u433-row"><input class="u433-in" type="checkbox" data-c="${esc(r.code)}"${allSel.has(r.code)?' checked':''}><span class="u433-cb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5.5 12.5 4 4 9-9.5"/></svg></span>${r.kind==='guest'?'🎉 ':''}${esc(r.title)} <span class="nm">${r.kind==='guest'?'축하·감사':esc(r.teacher)} · ${r.count}개</span></label></li>`).join(''):'<li class="empty">아직 학급이 없어요.</li>';
   $('#aClass').checked=showClass;
 }
 async function loadAll(first){
@@ -1045,7 +1045,7 @@ async function loadAll(first){
     msgList=j.messages;
     if(guestOnly){const g=(j.specials||{}).guest;allRooms=allRooms.filter(r=>r.code===g)}
     if(first&&guestOnly){const st=j.guestSettings||{};allSel=new Set(allRooms.map(r=>r.code));showClass=false;const x={openT:'졸업을 축하합니다',openS:'졸업생에게 보내는 축하와 감사',endT:'함께해 주셔서 고맙습니다',liveQR:true,mode:'rise'};RKEYS.forEach(k=>{if(k in st)x[k]=st[k]});Object.assign(S,x);SYNC.forEach(f=>f());paintThumbs()}
-    else if(first){const st=j.settings||{};if(!('liveQR' in st))S.liveQR=true;allSel=new Set(st.sel&&st.sel.length?st.sel.filter(c=>allRooms.some(r=>r.code===c)):allRooms.map(r=>r.code));if(!allSel.size)allSel=new Set(allRooms.map(r=>r.code));showClass=!!st.showClass;const x={};RKEYS.forEach(k=>{if(k in st)x[k]=st[k]});Object.assign(S,x);SYNC.forEach(f=>f());paintThumbs()}
+    else if(first){const st=j.settings||{};const cls=allRooms.filter(r=>r.kind!=='guest').map(r=>r.code);allSel=new Set(st.sel&&st.sel.length?st.sel.filter(c=>allRooms.some(r=>r.code===c)):cls);if(!allSel.size)allSel=new Set(cls);showClass=st.showClass===undefined?true:!!st.showClass;const x={};RKEYS.forEach(k=>{if(k in st)x[k]=st[k]});/* 전체 학급 상영은 기본으로 한 화면씩(QR 끔). 예전에 저장된 QR 설정은 무시해요 */if(!(st.v>=2)){x.liveQR=false;x.mode='slide'}Object.assign(S,x);SYNC.forEach(f=>f());paintThumbs()}
     const g=(j.specials||{}).guest,gr=j.rooms.find(r=>r.code===g);liveCode=g||'';liveOpen=!!(gr&&gr.open);
     paintAll();const wasEmpty=!riseMs.length;build();if(first){show(0,true);if(S.liveQR)paintQR()}else if(RISE()&&wasEmpty&&riseMs.length){riseNew=[];show(0,true)}}
   catch(e){toast(e.message)}
@@ -1066,7 +1066,7 @@ async function paintQR(){
 }
 function endAll(msg){allMode=false;room=null;msgList=[];try{localStorage.removeItem('gradshow-admin')}catch(e){}history.replaceState(null,'',location.pathname);authUI();build();show(0,true);toast(msg)}
 $('#al').onchange=e=>{const c=e.target.dataset.c;if(!c)return;e.target.checked?allSel.add(c):allSel.delete(c);save();build();show(0,true)};
-$('#aAll').onclick=()=>{allSel=new Set(allRooms.map(r=>r.code));paintAll();save();build();show(0,true)};
+$('#aAll').onclick=()=>{allSel=new Set(allRooms.filter(r=>r.kind!=='guest').map(r=>r.code));paintAll();save();build();show(0,true)};
 $('#aNone').onclick=()=>{allSel=new Set();paintAll();save();build();show(0,true)};
 $('#aRef').onclick=()=>loadAll();
 $('#aClass').onchange=e=>{showClass=e.target.checked;save();build();show(idx,true)};
